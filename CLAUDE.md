@@ -98,7 +98,10 @@ This is a static site generator for a Japanese technical devlog. Content is auth
    cards in-process (`builder/src/bake.ts` + `builder/src/highlight.ts`),
    stamping a `<!--pp-->` sentinel.
 6. **Static**: `html/js/css/png/...` (excluding `ltximg/`) copied from `src/`,
-   concurrently with the render. Output: static files in `out/`.
+   concurrently with the render. Every video also gets a generated poster,
+   its last frame (`<stem>.poster.webp`, ffmpeg; `makePoster` in `build.ts`),
+   which a bare video link references automatically (`#+ATTR_HTML: :poster`
+   overrides it). Output: static files in `out/`.
 
 Strict mode (`CI=1` / `--strict`) fails on unknown languages / KaTeX errors /
 uncached cards.

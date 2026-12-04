@@ -390,7 +390,9 @@ function captionedFigure(
   return ctx.h(org, "figure", {}, [...body, ctx.h(null, "figcaption", {}, [num, ...capNodes])]);
 }
 
-const VIDEO_RE = /\.(mp4|webm|mov|m4v)$/iu;
+export const VIDEO_RE = /\.(mp4|webm|mov|m4v)$/iu;
+// The poster `copyStatic` generates beside every video in src/.
+export const posterOf = (video: string): string => video.replace(VIDEO_RE, ".poster.webp");
 const MEDIA_TAGS: ReadonlySet<string> = new Set(["img", "video"]);
 
 // --- custom uniorg2rehype handlers (use `this.toHast` / `this.h`) -----------
@@ -611,11 +613,13 @@ function makeHandlers(st: RenderState): Handlers {
         return this.h(org, "img", { src, alt: src.replace(/^.*\//u, "") });
       }
       // video-file links with no description -> <video>, with a download link as
-      // the fallback for browsers that can't play the format.
+      // the fallback for browsers that can't play the format. A local video gets
+      // its generated poster (`#+ATTR_HTML: :poster` overrides it).
       if (kids.length === 0 && VIDEO_RE.test(rawLink)) {
         const src = rawLink.replace(/^file:/u, "");
         const name = src.replace(/^.*\//u, "");
-        return this.h(org, "video", { src, controls: true, preload: "metadata", playsInline: true }, [
+        const poster = /^[a-z][a-z0-9+.-]*:/iu.test(src) ? undefined : posterOf(src);
+        return this.h(org, "video", { src, controls: true, preload: "metadata", playsInline: true, poster }, [
           this.h(org, "a", { href: src }, [textNode(name)]),
         ]);
       }

@@ -61,12 +61,14 @@
       # Everything `just build` shells out to. Single source of truth, shared by
       # the hermetic package build (runtimeInputs) and the devShell, so the two
       # can't drift. The build is a Vite project (builder/) bundled by `vite build`
-      # and run under bun, so no separate node is needed; no Emacs.
+      # and run under bun, so no separate node is needed; no Emacs. ffmpeg
+      # extracts each video's poster.
       buildToolsFor =
         pkgs:
         with pkgs;
         [
           bun
+          ffmpeg-headless
           just
         ];
 

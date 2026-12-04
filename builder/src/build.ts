@@ -14,7 +14,7 @@ import { existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { spawn } from "node:child_process";
 import { cpus } from "node:os";
-import { buildIndexHtml, buildTagHtml, isMeta, type Meta } from "./render.tsx";
+import { buildIndexHtml, buildTagHtml, isMeta, posterOf, VIDEO_RE, type Meta } from "./render.tsx";
 // Light helpers only -- the orchestrator must NOT import bake.ts (its tree-sitter
 // grammar-loading setup is heavy); the render shards own the bake.
 import { copyKatexAssets, isBakeStats, mergeStats, stamp, type BakeStats } from "./bake-util.ts";
@@ -91,19 +91,49 @@ export async function listStatic(dir: string, base = dir): Promise<string[]> {
   return lists.flat();
 }
 
-// Copy static files into OUT. Rendered pages win on the (currently nonexistent)
-// name collision -- this runs concurrently with the render, so skip any dest the
-// render already wrote.
+// A video's last frame as its poster (`posterOf`). iOS WebKit paints no frame
+// of a video before playback, and style.ts resets an ended video, which then
+// shows the poster: the last frame keeps that reset invisible.
+export async function makePoster(rel: string): Promise<void> {
+  const dest = join(OUT, posterOf(rel));
+  await mkdir(dirname(dest), { recursive: true });
+  // `reverse` over the last second: only the final frame is encoded.
+  // oxfmt-ignore
+  const args = [
+    "-v", "error", "-y", "-sseof", "-1", "-i", join(SRC, rel), "-vf", "reverse", "-frames:v", "1",
+    "-f", "image2", "-c:v", "libwebp", "-quality", "80", "-compression_level", "6", dest,
+  ];
+  const child = spawn("ffmpeg", args, { stdio: ["ignore", "ignore", "pipe"] });
+  let err = "";
+  child.stderr.on("data", (d: Buffer) => {
+    err += d.toString();
+  });
+  await new Promise<void>((resolve, reject) => {
+    child.on("error", reject);
+    child.on("exit", (code) => {
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(new Error(`ffmpeg: no poster for ${rel}: ${err.trim()}`));
+      }
+    });
+  });
+}
+
+// Copy static files into OUT, plus a generated poster per video. Rendered pages
+// win on the (currently nonexistent) name collision -- this runs concurrently
+// with the render, so skip any dest the render already wrote.
 export async function copyStatic(): Promise<number> {
   const rels = await listStatic(SRC);
-  await Promise.all(
-    rels.map(async (rel) => {
+  await Promise.all([
+    ...rels.map(async (rel) => {
       const dest = join(OUT, rel);
       await mkdir(dirname(dest), { recursive: true });
       // force:false + errorOnExist:false already skips an existing dest
       await cp(join(SRC, rel), dest, { force: false, errorOnExist: false });
     }),
-  );
+    ...rels.filter((rel) => VIDEO_RE.test(rel)).map(async (rel) => makePoster(rel)),
+  ]);
   return rels.length;
 }
 

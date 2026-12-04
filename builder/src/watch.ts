@@ -30,8 +30,8 @@ import { mkdir, writeFile, readFile, rm, cp, readdir } from "node:fs/promises";
 import { join, dirname, relative, sep } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 import { renderAndBake } from "./render-bake.ts";
-import type { Meta } from "./render.tsx";
-import { SRC, OUT, STATIC_RE, fullBuild, listings, writeIndexAndTags } from "./build.ts";
+import { VIDEO_RE, type Meta } from "./render.tsx";
+import { SRC, OUT, STATIC_RE, fullBuild, listings, makePoster, writeIndexAndTags } from "./build.ts";
 import { counterpartOf, destsOf, fallbackRelOf, isPublished, langOf, outRelOf, type Lang } from "./lang.ts";
 import { startDevServer, type DevServer } from "./dev-server.ts";
 import { errorText } from "./guard.ts";
@@ -190,6 +190,9 @@ async function onStatic(relStatic: string): Promise<void> {
   const dest = join(OUT, relStatic);
   await mkdir(dirname(dest), { recursive: true });
   await cp(join(SRC, relStatic), dest, { force: true });
+  if (VIDEO_RE.test(relStatic)) {
+    await makePoster(relStatic);
+  }
   dev?.reload();
   log(`static ${relStatic} (${since(t)})`);
 }

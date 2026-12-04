@@ -170,11 +170,11 @@ test("image: #+ATTR_HTML width lands on <img>, not the container", async () => {
   expect(out).not.toMatch(/<(p|figure)[^>]*width=/u);
 });
 
-test("video: a bare video link renders a <video> with a download fallback", async () => {
+test("video: a bare video link renders a <video> with its poster and a download fallback", async () => {
   const out = await bake("v.ja.org", "[[./img/a.mp4]]\n");
 
   expect(out).toContain(
-    '<video src="/img/a.mp4" controls preload="metadata" playsinline><a href="/img/a.mp4">a.mp4</a></video>',
+    '<video src="/img/a.mp4" controls preload="metadata" playsinline poster="/img/a.poster.webp"><a href="/img/a.mp4">a.mp4</a></video>',
   );
   expect(out).not.toContain('content="a.mp4"'); // fallback text isn't the description
 });
@@ -182,7 +182,9 @@ test("video: a bare video link renders a <video> with a download fallback", asyn
 test("video: #+ATTR_HTML flags land on <video> as booleans, autoplay implies muted", async () => {
   const out = await bake("v.ja.org", "#+ATTR_HTML: :width 600 :autoplay t :loop t :controls nil\n[[./img/a.webm]]\n");
 
-  expect(out).toContain('<video src="/img/a.webm" preload="metadata" playsinline width="600" autoplay loop muted>');
+  expect(out).toContain(
+    '<video src="/img/a.webm" preload="metadata" playsinline poster="/img/a.poster.webp" width="600" autoplay loop muted>',
+  );
   expect(out).not.toMatch(/<p[^>]*(width|autoplay|loop)=/u);
 });
 
@@ -192,7 +194,13 @@ test("video: a captioned video is the figure's direct child", async () => {
   expect(out).toMatch(/<figure><video [^>]*>.*<\/video><figcaption>/u);
 });
 
-test("video: #+ATTR_HTML poster lands on <video> only, not the caption", async () => {
+test("video: a remote video gets no generated poster", async () => {
+  const out = await bake("v.ja.org", "[[https://example.com/a.mp4]]\n");
+
+  expect(out).toContain('<video src="https://example.com/a.mp4" controls preload="metadata" playsinline>');
+});
+
+test("video: #+ATTR_HTML poster overrides the generated one, and stays off the caption", async () => {
   const out = await bake("v.ja.org", "#+CAPTION: demo\n#+ATTR_HTML: :poster ./img/p.webp\n[[./img/a.mp4]]\n");
 
   expect(out).toContain('poster="/img/p.webp"><a href=');
