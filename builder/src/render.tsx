@@ -389,6 +389,9 @@ function captionedFigure(
   return ctx.h(org, "figure", {}, [...body, ctx.h(org, "figcaption", {}, [num, ...capNodes])]);
 }
 
+const VIDEO_RE = /\.(mp4|webm|mov|m4v)$/iu;
+const MEDIA_TAGS: ReadonlySet<string> = new Set(["img", "video"]);
+
 // --- custom uniorg2rehype handlers (use `this.toHast` / `this.h`) -----------
 // A null return falls through to uniorg-rehype's default handler.
 function makeHandlers(st: RenderState): Handlers {
@@ -404,8 +407,8 @@ function makeHandlers(st: RenderState): Handlers {
       }
       const kids = this.toHast(org.children, org).filter((n) => !(n.type === "text" && n.value.trim() === ""));
       const [only] = kids;
-      const onlyImg = kids.length === 1 && only?.type === "element" && only.tagName === "img";
-      const inner = onlyImg ? kids : [this.h(org, "p", {}, kids)];
+      const onlyMedia = kids.length === 1 && only?.type === "element" && MEDIA_TAGS.has(only.tagName);
+      const inner = onlyMedia ? kids : [this.h(org, "p", {}, kids)];
       return captionedFigure(this, st, org, inner, "figure", captionHast(this, cap));
     },
     // Tables: replicate uniorg-rehype's default table rendering (so uncaptioned
@@ -606,6 +609,15 @@ function makeHandlers(st: RenderState): Handlers {
         const src = rawLink.replace(/^file:/u, "");
         return this.h(org, "img", { src, alt: src.replace(/^.*\//u, "") });
       }
+      // video-file links with no description -> <video>, with a download link as
+      // the fallback for browsers that can't play the format.
+      if (kids.length === 0 && VIDEO_RE.test(rawLink)) {
+        const src = rawLink.replace(/^file:/u, "");
+        const name = src.replace(/^.*\//u, "");
+        return this.h(org, "video", { src, controls: true, preload: "metadata", playsInline: true }, [
+          this.h(org, "a", { href: src }, [textNode(name)]),
+        ]);
+      }
       // default handles http(s)/mailto/etc.
       return null;
     },
@@ -618,44 +630,70 @@ const isElement = (n: HNode): n is Element => n.type === "element";
 const isTextNode = (n: HNode): n is Text => n.type === "text";
 const isHeading = (n: HNode, levels: RegExp): n is Element => isElement(n) && levels.test(n.tagName);
 
-// Move a `width`/`height` attribute off a <p>/<figure> onto the <img> inside it.
-// uniorg-rehype proxies `#+ATTR_HTML` to the image only when it's the paragraph's
-// *sole* child, but a paragraph keeps a trailing "\n" text node, so the width
+// Move `#+ATTR_HTML` attributes off a <p>/<figure> onto the media inside it.
+// uniorg-rehype proxies `#+ATTR_HTML` to the media only when it's the paragraph's
+// *sole* child, but a paragraph keeps a trailing "\n" text node, so `width`
 // lands on the CONTAINER instead -- sizing the <p>/<figure> wider than the text
 // column (the image then fills it and overflows). On the <img> it's capped by
 // `img { max-width: 100% }`. Matches Emacs, which puts the width on the <img>.
-const lift = (from: Properties, to: Properties, k: "width" | "height"): void => {
-  if (from[k] != null && to[k] == null) {
-    to[k] = from[k];
+// Org has no boolean attributes: `:loop t` arrives as "t" and `:controls nil` as
+// "nil", so video flags are turned into real booleans. uniorg also keys them by
+// the raw attribute name (`autoplay`), not hast's property name (`autoPlay`).
+const VIDEO_FLAGS = ["autoPlay", "loop", "muted", "controls", "playsInline"] as const;
+const LIFTED: Readonly<Record<string, readonly string[]>> = {
+  img: ["width", "height"],
+  video: ["width", "height", "poster", ...VIDEO_FLAGS],
+};
+
+const lift = (from: Properties, to: Element): void => {
+  for (const k of LIFTED[to.tagName] ?? []) {
+    for (const attr of new Set([k, k.toLowerCase()])) {
+      const v = from[attr];
+      if (v != null) {
+        from[attr] = undefined;
+        to.properties[k] = v;
+      }
+    }
+  }
+};
+const normalizeVideo = (v: Element): void => {
+  for (const k of VIDEO_FLAGS) {
+    const val = v.properties[k];
+    if (val === "nil") {
+      v.properties[k] = undefined;
+    } else if (val != null) {
+      v.properties[k] = true;
+    }
+  }
+  // browsers refuse to autoplay a video with sound
+  if (v.properties.autoPlay === true) {
+    v.properties.muted = true;
   }
 };
 
 function liftMediaAttrs(): (tree: Root) => void {
-  const findImg = (n: HNode): Element | undefined => {
-    if (isElement(n) && n.tagName === "img") {
+  const findMedia = (n: HNode): Element | undefined => {
+    if (isElement(n) && MEDIA_TAGS.has(n.tagName)) {
       return n;
     }
     for (const c of childrenOf(n)) {
-      const img = findImg(c);
-      if (img) {
-        return img;
+      const media = findMedia(c);
+      if (media) {
+        return media;
       }
     }
     return undefined;
   };
   const walk = (n: HNode): void => {
-    if (
-      isElement(n) &&
-      (n.tagName === "p" || n.tagName === "figure") &&
-      (n.properties.width != null || n.properties.height != null)
-    ) {
-      const img = findImg(n);
-      if (img) {
-        lift(n.properties, img.properties, "width");
-        lift(n.properties, img.properties, "height");
-        delete n.properties.width;
-        delete n.properties.height;
+    if (isElement(n) && (n.tagName === "p" || n.tagName === "figure")) {
+      const media = findMedia(n);
+      if (media) {
+        lift(n.properties, media);
       }
+    }
+    if (isElement(n) && n.tagName === "video") {
+      lift(n.properties, n);
+      normalizeVideo(n);
     }
     for (const c of childrenOf(n)) {
       walk(c);
@@ -1226,6 +1264,7 @@ function fmtDate(stamp: string): string {
 function firstParagraphText(body: string): string {
   const m = /<p>([\s\S]*?)<\/p>/u.exec(body);
   const text = (m?.[1] ?? "")
+    .replaceAll(/<video[\s\S]*?<\/video>/gu, "")
     .replaceAll(/<[^>]+>/gu, "")
     .replaceAll(/\s+/gu, " ")
     .trim();

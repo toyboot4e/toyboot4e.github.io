@@ -71,7 +71,7 @@ export async function listOrg(dir: string, base = dir): Promise<string[]> {
 // (local LaTeX previews). Catches loose files like `og-preview.html` plus the
 // `style/` and `img/` trees, while skipping `.org` sources and `.drawio`/`.ts`
 // diagram/source files.
-export const STATIC_RE = /\.(html|js|css|png|jpe?g|webp|gif|svg|mp4|mov|woff2|pdf)$/iu;
+export const STATIC_RE = /\.(html|js|css|png|jpe?g|webp|gif|svg|mp4|webm|m4v|mov|woff2|pdf)$/iu;
 
 export async function listStatic(dir: string, base = dir): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });

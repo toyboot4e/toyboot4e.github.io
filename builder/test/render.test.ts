@@ -170,6 +170,28 @@ test("image: #+ATTR_HTML width lands on <img>, not the container", async () => {
   expect(out).not.toMatch(/<(p|figure)[^>]*width=/u);
 });
 
+test("video: a bare video link renders a <video> with a download fallback", async () => {
+  const out = await bake("v.ja.org", "[[./img/a.mp4]]\n");
+
+  expect(out).toContain(
+    '<video src="/img/a.mp4" controls preload="metadata" playsinline><a href="/img/a.mp4">a.mp4</a></video>',
+  );
+  expect(out).not.toContain('content="a.mp4"'); // fallback text isn't the description
+});
+
+test("video: #+ATTR_HTML flags land on <video> as booleans, autoplay implies muted", async () => {
+  const out = await bake("v.ja.org", "#+ATTR_HTML: :width 600 :autoplay t :loop t :controls nil\n[[./img/a.webm]]\n");
+
+  expect(out).toContain('<video src="/img/a.webm" preload="metadata" playsinline width="600" autoplay loop muted>');
+  expect(out).not.toMatch(/<p[^>]*(width|autoplay|loop)=/u);
+});
+
+test("video: a captioned video is the figure's direct child", async () => {
+  const out = await bake("v.ja.org", "#+CAPTION: demo\n[[./img/a.mov]]\n");
+
+  expect(out).toMatch(/<figure><video [^>]*>.*<\/video><figcaption>/u);
+});
+
 test("article card: scoped class, org-markup title, thumbnail path", async () => {
   const { meta } = await renderAndBake("a.ja.org", "#+TITLE: =code= t\n#+THUMBNAIL: img/a.webp\nx\n");
   const html = buildIndexHtml([meta], [], []);

@@ -432,13 +432,21 @@ blockquote > p:first-child {
    (org-html--wrap-image). uniorg only uses <figure> for captioned images
    (those are centered by simple.css's `figure>img{margin-inline:auto}`); an
    uncaptioned standalone image comes out as <p><img></p>, which is inline and
-   left-aligned. Center those too, so images are centered by default like Emacs. */
-#content p:has(> img:only-child) {
+   left-aligned. Center those too, so images are centered by default like Emacs.
+   Videos get the same treatment. */
+#content p:has(> img:only-child),
+#content p:has(> video:only-child) {
   text-align: center;
   /* `#content p` has `text-indent: 1em`; on a full-width image (max-width:100%)
      that 1em pushes it past the content width. Reset it here -- `p > *
      {text-indent:0}` doesn't undo a block's first-line indent. */
   text-indent: 0;
+}
+
+/* simple.css centers `figure>img` only */
+figure > video {
+  display: block;
+  margin-inline: auto;
 }
 
 div.WARNING {
