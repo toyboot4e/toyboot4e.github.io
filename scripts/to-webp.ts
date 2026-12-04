@@ -26,6 +26,7 @@
 import { $ } from "bun";
 import { stat, rm, rename, readFile, writeFile } from "node:fs/promises";
 import { basename } from "node:path";
+import { availableParallelism } from "node:os";
 
 const IMG_DIRS = ["src/img", "src/diary/img"];
 const JPG_QUALITY = 80;
@@ -33,6 +34,16 @@ const GIF_QUALITY = 80;
 // Max width we ever need; the content column is ~700px CSS, so this still covers
 // hi-DPI displays with room to spare. Images at or below this are left as-is.
 const MAX_WIDTH = 1600;
+const CONCURRENCY = availableParallelism();
+
+/** Run `fn` over `items` with at most `CONCURRENCY` in flight, starting in order. */
+async function pool<T>(items: T[], fn: (item: T) => Promise<void>): Promise<void> {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) await fn(items[next++]);
+  };
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, worker));
+}
 
 /** Pixel width of an image (first frame for animations), via ImageMagick. */
 async function pixelWidth(path: string): Promise<number> {
@@ -56,7 +67,7 @@ async function webpFrames(path: string): Promise<number> {
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)}KB`;
 const pct = (src: number, webp: number) => `-${(100 * (1 - webp / src)).toFixed(1)}%`;
 
-/** Committed files under `dirs` matching `re` that still exist on disk. */
+/** Committed files under `dirs` matching `re` that still exist on disk, newest first. */
 async function committed(dirs: string | string[], re: RegExp): Promise<string[]> {
   const out = (await $`git ls-files ${[dirs].flat()}`.quiet().text())
     .split("\n")
@@ -70,7 +81,8 @@ async function committed(dirs: string | string[], re: RegExp): Promise<string[]>
       // tracked but deleted from the working tree (e.g. already converted) — skip
     }
   }
-  return live.sort();
+  // Names are date-prefixed, so reverse lexical order puts the newest first.
+  return live.sort().reverse();
 }
 
 const images = await committed(IMG_DIRS, /\.(png|jpe?g|gif)$/i);
@@ -87,7 +99,7 @@ let skipped = 0;
 let totalSrc = 0;
 let totalWebp = 0;
 
-for (const src of images) {
+await pool(images, async (src) => {
   const name = basename(src);
   const webp = src.replace(/\.(png|jpe?g|gif)$/i, ".webp");
   const srcSize = (await stat(src)).size;
@@ -113,7 +125,7 @@ for (const src of images) {
       await rm(webp);
       console.log(`  ${name.padEnd(40)} animation lost — kept original`);
       skipped++;
-      continue;
+      return;
     }
   } else if (/\.png$/i.test(name)) {
     await $`cwebp -quiet -lossless -z 9 -m 6 -metadata none ${resizeArgs} ${src} -o ${webp}`;
@@ -128,7 +140,7 @@ for (const src of images) {
     await rm(webp);
     console.log(`  ${name.padEnd(40)} webp not smaller — kept original`);
     skipped++;
-    continue;
+    return;
   }
 
   // WebP wins: replace the original and remember the rename.
@@ -142,22 +154,22 @@ for (const src of images) {
   totalSrc += srcSize;
   totalWebp += webpSize;
   made++;
-}
+});
 
 // Existing .webp wider than the cap: these were added directly as WebP (e.g. a
 // phone photo exported to webp), so they skipped the resize above. Downscale them
 // in place, preserving the encoding -- lossy photos stay lossy (q80), lossless
 // screenshots stay lossless (so text doesn't pick up artifacts). No rename, so no
 // article references change. (Once capped they're <= MAX_WIDTH and re-runs skip.)
-for (const src of await committed(IMG_DIRS, /\.webp$/i)) {
-  if ((await pixelWidth(src)) <= MAX_WIDTH) continue;
+await pool(await committed(IMG_DIRS, /\.webp$/i), async (src) => {
+  if ((await pixelWidth(src)) <= MAX_WIDTH) return;
   const lossless = (await $`webpinfo ${src}`.quiet().text()).includes("Format: Lossless");
   const srcSize = (await stat(src)).size;
   const tmp = `${src}.tmp.webp`;
   const enc = lossless ? ["-lossless", "-z", "9"] : ["-q", String(JPG_QUALITY)];
   await $`cwebp -quiet ${enc} -m 6 -metadata none -resize ${String(MAX_WIDTH)} 0 ${src} -o ${tmp}`;
   const newSize = (await stat(tmp)).size;
-  if (newSize >= srcSize) { await rm(tmp); skipped++; continue; }
+  if (newSize >= srcSize) { await rm(tmp); skipped++; return; }
   await rename(tmp, src);
   staged.push(src);
   console.log(
@@ -167,7 +179,7 @@ for (const src of await committed(IMG_DIRS, /\.webp$/i)) {
   totalSrc += srcSize;
   totalWebp += newSize;
   made++;
-}
+});
 
 // Rewrite references in the committed articles.
 let rewritten = 0;
