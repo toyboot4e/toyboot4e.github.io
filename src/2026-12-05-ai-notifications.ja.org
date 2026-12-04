@@ -1,0 +1,64 @@
+#+TITLE: AI 通知など、最近の設定について
+#+DATE: <2026-12-05 Sat>
+#+FILETAGS: :tools:
+#+THUMBNAIL: img/2026-12-05-thumbnail.webp
+
+* 背景
+
+Claude Code の opus 4.5 モデルの登場以降、すっかり AI に台頭されてしまった昨今ですが、設定を見直すと楽しくなって来ました。ディストピアが来るまでは頑張りましょう！
+
+* 設定 (macOS)
+
+** Ghostty, AeroSpace
+
+ターミナルを [[https://ghostty.org/][Ghostty]], WM を [[https://github.com/nikitabobko/AeroSpace][AeroSpace]] にしました。
+
+** =sketchybar=
+
+[[https://github.com/FelixKratz/SketchyBar][sketchybar]] にトークン残量や review request の数を表示しています。 Review request が来ると背景色が変わるので、今、授かった……と呟いてレビューに移ります。
+
+#+CAPTION: =sketchybar=
+[[./img/2026-12-05-sketchbar.webp]]
+
+** AI 通知 (=tmux=)
+
+[[https://cmux.com/][cmux]], [[https://herdr.dev/][Hedrd]], [[https://www.superlogical.com/rex][Rex]], [[https://orca.dev/][Orca]] などは、画面の多重化と、 AI エージェントの通知の表示をウリにしています。少しだけ試してみたところ、 =cmux= が面白い見た目をしていました。
+
+#+CAPTION: =cmux=
+[[./img/2026-12-05-cmux.webp]]
+
+画面分割したそれぞれのウィンドウで、さらにタブによる多重化ができます。ターミナルでここまでイカれた多重化を目にすることは無かったので、やはり AI 通知も面白いではないか？　と考えを改めました。
+
+#+CAPTION: AI 通知 (=tmux=)
+[[./img/2026-12-05-ai-notification.mp4]]
+
+動画の通り、 =tmux= 上で AI 通知を実現してみました。 AI の状態に応じて音や光が出ます。安心して並列作業ができますね。
+
+** Git worktree の活用
+
+モノレポで作業するにあたって、 [[https://github.com/k1LoW/git-wt][git-wt]] モドキを使っています。ショートカットで git worktree の fuzzy finder を出したり、モノレポで活動する際には tmux window の名前をブランチ名にしています。
+
+** 音声入力 (Hex)
+
+[[https://anoma.ly/hex/][Hex]] はローカル LLM による speech to text を快適にやってくれるアプリです。 AI に指示出しするのに十分な精度で文字起こしできる上に、スピードも悪くありません。何よりもローカルで動いていることに希望を感じます。
+
+AI エージェントへの適当な指示に音声入力を使うと、エスカレータに乗ったかのように円滑に状況が進んで行くため、何一つ自分の手でやらなくなりました。キーバインドすら、自分の手で書かない……！
+
+** =jdx/mise=, =jdx/hk=
+
+共同開発では [[https://github.com/jdx/mise][=jdx/mise=]] を使っています。パッケージングを除き、 =flake.nix= でやりたかったことが大体できます。依存ツール、実行タスク、環境変数、 post install スクリプト、等々を宣言的に管理でき、正直、 Nix より速くて良いのかもしれません。
+
+[[https://github.com/jdx/hk/][=jdx/hk=]] は git hooks を [[https://pkl-lang.org/][pkl 言語]] で設定できるツールです。高速な pre-commit hook の他、重めの CI チェックに相当するプロファイルを作って実行したりもできます。
+
+pkl 自体が非常にイケている言語なので、 =hk.pkl= を開くたびにニコニコしています。また jdx のリポジトリに issue を立てると 24 時間以内にシュートしてくれるため、多数の不満点が即座に解消した点も良かったです。上流リポジトリ込みで、 8 点ほど =hk= に関連した報告をしました。
+
+** =pvolok/dekit=
+
+[[https://github.com/pvolok/dekit][pvolok/dekit]] は、プロセスのダッシュボードのようなアプリです。ちゃんと動く [[https://github.com/F1bonacc1/process-compose][process-compose]] ……と言うと失礼ですが、まあそうです。ローカル環境からコマンド一発でサービスを起動できます。これも良いですね。
+
+* まとめ
+
+設定を見直してみました。概ね後追いですし、人と同じような装備になっている気がします。十並列は無理ですが、近い感覚は分かるようになって来ました。
+
+AI のおかげで品質の高いソフトウェアが増えた印象を受けます。このまま開発が進んで行くと、 =tmux= の中でミラーボールが回り出す日も近いかもしれません。
+
