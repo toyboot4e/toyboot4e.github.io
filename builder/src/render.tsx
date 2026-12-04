@@ -383,10 +383,11 @@ function captionedFigure(
 ): Element {
   st.captionN[kind]++;
   const n = st.captionN[kind];
-  const num = ctx.h(org, "span", { className: [`${kind}-number`] }, [
+  // `null`: `h(org, ...)` copies `#+ATTR_HTML` onto every element it builds.
+  const num = ctx.h(null, "span", { className: [`${kind}-number`] }, [
     textNode(`${CAPTION_LABEL[kind]} ${String(n)}: `),
   ]);
-  return ctx.h(org, "figure", {}, [...body, ctx.h(org, "figcaption", {}, [num, ...capNodes])]);
+  return ctx.h(org, "figure", {}, [...body, ctx.h(null, "figcaption", {}, [num, ...capNodes])]);
 }
 
 const VIDEO_RE = /\.(mp4|webm|mov|m4v)$/iu;

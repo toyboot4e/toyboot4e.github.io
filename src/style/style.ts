@@ -68,3 +68,18 @@ globalThis.addEventListener("storage", (e) => {
     applyTheme(preferredTheme());
   }
 });
+
+// Safari shows its start button only on a never-played video and hides the
+// controls of an ended one until hover, so the last frame reads as a
+// screenshot. Reloading restores the start button; with a last-frame `poster`
+// the picture doesn't change. `ended` doesn't bubble, and this script runs
+// before <body> exists, hence the capture phase.
+document.addEventListener(
+  "ended",
+  (e) => {
+    if (e.target instanceof HTMLVideoElement) {
+      e.target.load();
+    }
+  },
+  true,
+);

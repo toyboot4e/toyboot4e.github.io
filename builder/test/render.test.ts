@@ -192,6 +192,13 @@ test("video: a captioned video is the figure's direct child", async () => {
   expect(out).toMatch(/<figure><video [^>]*>.*<\/video><figcaption>/u);
 });
 
+test("video: #+ATTR_HTML poster lands on <video> only, not the caption", async () => {
+  const out = await bake("v.ja.org", "#+CAPTION: demo\n#+ATTR_HTML: :poster ./img/p.webp\n[[./img/a.mp4]]\n");
+
+  expect(out).toContain('poster="/img/p.webp"><a href=');
+  expect(out.match(/poster=/gu)).toHaveLength(1);
+});
+
 test("article card: scoped class, org-markup title, thumbnail path", async () => {
   const { meta } = await renderAndBake("a.ja.org", "#+TITLE: =code= t\n#+THUMBNAIL: img/a.webp\nx\n");
   const html = buildIndexHtml([meta], [], []);
