@@ -443,6 +443,11 @@ blockquote > p:first-child {
   text-indent: 0;
 }
 
+/* simple.css sets captions at 0.9rem, under 80% of the 1.15rem body text */
+figcaption:not(.gh-embed-head) {
+  font-size: 1rem;
+}
+
 /* simple.css centers `figure>img` only */
 figure > video {
   display: block;
