@@ -40,6 +40,7 @@ async function golden(name: string, actual: string): Promise<void> {
   } catch {
     throw new Error(`missing golden '${name}' -- run \`UPDATE_GOLDEN=1 bun test\``);
   }
+
   expect(actual).toBe(expected);
 }
 
@@ -82,6 +83,7 @@ test("tag listing", async () => {
 // --- 2. page shell (chrome), asserted once ---------------------------------
 test("page shell", async () => {
   const out = await bake("x.ja.org", "#+TITLE: Hi\nbody\n");
+
   expect(out).toMatch(/^<!DOCTYPE html>/u);
   expect(out).toContain('<html lang="ja">');
   expect(out).toContain('<link rel="stylesheet" href="/style/components.min.css">');
@@ -94,6 +96,7 @@ test("page shell", async () => {
 
 test("toc: static list from headings, scrollspy shipped only when present", async () => {
   const out = await bake("t.ja.org", "* First\nbody\n** Nested\nmore\n* Second\n");
+
   // org level-1 headline -> h2, level-2 -> h3; flat list, indent via scoped class
   expect(out).toContain(`<nav id="toc" class="${toc.toc}" aria-label="目次"><ul class="${toc.tocList}">`);
   expect(out).toContain(`<a class="${toc.tocLink} ${toc.nodeH2}" href="#First">First</a>`);
@@ -105,6 +108,7 @@ test("toc: static list from headings, scrollspy shipped only when present", asyn
 // --- 3. behavior assertions (components, tiny inputs) ----------------------
 test("coderef: line wrapped in .coderef-off, marker -> anchor, prose link styled", async () => {
   const out = await bake("c.ja.org", "#+BEGIN_SRC haskell\nmain = a -- (ref:a)\n#+END_SRC\n\nsee [[(a)]]\n");
+
   // the whole line IS a single `<a class="coderef-off">` self-link, so the
   // entire full-width highlight is clickable and clicking sets the URL to the
   // coderef and `:target`-highlights it
@@ -123,6 +127,7 @@ test("coderef: only coderef-bearing blocks are numbered (a plain block before it
     "#+BEGIN_SRC bash\necho hi\n#+END_SRC\n" + // no coderef -> not numbered
       "#+BEGIN_SRC haskell\nx -- (ref:1)\n#+END_SRC\nsee [[(1)]]\n",
   );
+
   expect(out).toContain('id="coderef-1-1"'); // first coderef block is 1, not 2
   expect(out).not.toContain("coderef-2");
   expect(out).toContain('<a href="#coderef-1-1">'); // prose link resolves to it
@@ -135,10 +140,13 @@ test("coderef: repeated labels resolve per-block (positional, not last-wins)", a
     "#+BEGIN_SRC haskell\nx -- (ref:1)\n#+END_SRC\nfirst [[(1)]]\n" +
       "#+BEGIN_SRC haskell\ny -- (ref:1)\n#+END_SRC\nsecond [[(1)]]\n",
   );
+
   expect(out).toContain('id="coderef-1-1"'); // block 1 anchor
   expect(out).toContain('id="coderef-2-1"'); // block 2 anchor
+
   // first prose link -> block 1, second -> block 2 (the bug pointed both at block 2)
   const links = [...out.matchAll(/<a href="(#coderef-\d+-1)"><span class="coderef-anchor">/gu)].map(([, href]) => href);
+
   expect(links).toStrictEqual(["#coderef-1-1", "#coderef-2-1"]);
 });
 
@@ -148,6 +156,7 @@ test("captions: Figure/Listing/Table numbering, per kind", async () => {
     "#+CAPTION: one\n[[./img/a.webp]]\n\n#+CAPTION: two\n[[./img/b.webp]]\n\n" +
       "#+CAPTION: code\n#+BEGIN_SRC bash\nx\n#+END_SRC\n\n#+CAPTION: tbl\n| a |\n|---|\n| 1 |\n",
   );
+
   expect(out).toContain('<span class="figure-number">Figure 1: </span>');
   expect(out).toContain('<span class="figure-number">Figure 2: </span>');
   expect(out).toContain('<span class="listing-number">Listing 1: </span>');
@@ -156,6 +165,7 @@ test("captions: Figure/Listing/Table numbering, per kind", async () => {
 
 test("image: #+ATTR_HTML width lands on <img>, not the container", async () => {
   const out = await bake("i.ja.org", "#+ATTR_HTML: :width 880px\n[[./img/a.webp]]\n");
+
   expect(out).toContain('<img src="/img/a.webp" alt="a.webp" width="880px"');
   expect(out).not.toMatch(/<(p|figure)[^>]*width=/u);
 });
@@ -163,6 +173,7 @@ test("image: #+ATTR_HTML width lands on <img>, not the container", async () => {
 test("article card: scoped class, org-markup title, thumbnail path", async () => {
   const { meta } = await renderAndBake("a.ja.org", "#+TITLE: =code= t\n#+THUMBNAIL: img/a.webp\nx\n");
   const html = buildIndexHtml([meta], [], []);
+
   expect(html).toContain(`class="${card.articleCard}"`); // CSS-module scoped class
   expect(html).toContain('<code class="inline-verbatim">code</code> t'); // title htmlized
   expect(html).toContain('src="/img/a.webp"'); // thumbnail not /img/img/
@@ -170,12 +181,14 @@ test("article card: scoped class, org-markup title, thumbnail path", async () =>
 
 test("title: <title> strips org markup, <h1> keeps it", async () => {
   const out = await bake("t.ja.org", "#+TITLE: =org= and *bold*\nx\n");
+
   expect(out).toContain("<title>org and bold - Toybeam</title>"); // stripped
   expect(out).toContain('<h1><code class="inline-verbatim">org</code> and <strong>bold</strong></h1>');
 });
 
 test("mathbb: lowercase/digits -> Unicode double-struck, uppercase keeps KaTeX_AMS", async () => {
   const out = await bake("m.ja.org", "$\\mathbb{R}$ $\\mathbb{n}$ $\\mathbb{1}$ and raw \\(\\mathbb{q}\\)\n");
+
   expect(out).toContain('mord mathbb">R'); // uppercase: native KaTeX_AMS glyph
   expect(out).toContain("\u{1D55F}"); // \mathbb{n} -> 𝕟 (textbb span, LMMathBB font)
   expect(out).toContain("\u{1D7D9}"); // \mathbb{1} -> 𝟙
@@ -185,6 +198,7 @@ test("mathbb: lowercase/digits -> Unicode double-struck, uppercase keeps KaTeX_A
 
 test("yARUO/AA: verbatim <pre>, org markup NOT parsed", async () => {
   const out = await bake("y.ja.org", "#+BEGIN_YARUO\n( _人_ )  *not bold*\n#+END_YARUO\n");
+
   expect(out).toContain('<pre tabindex="0" class="yaruo">( _人_ )  *not bold*</pre>');
   expect(out).not.toContain("<sub>"); // _人_ stays literal, not a subscript
 });
@@ -193,17 +207,23 @@ test("every <pre> is keyboard-focusable so it can be scrolled without a mouse", 
   // simple.css makes every <pre> a scroll container, so each needs a tab stop
   // (WCAG 2.1.1) -- highlighted code, a YARUO block and a plain example alike.
   const code = await bake("c.ja.org", "#+BEGIN_SRC haskell\nmain = pure ()\n#+END_SRC\n");
+
   expect(code).toContain('<pre tabindex="0" class="hl">');
+
   const yaruo = await bake("y.ja.org", "#+BEGIN_YARUO\n( _人_ )\n#+END_YARUO\n");
+
   expect(yaruo).toContain('<pre tabindex="0" class="yaruo">');
+
   // a src block with no language stays unhighlighted, so its <pre> carries no
   // class at all -- the pass keys off the element, not off a class
   const plain = await bake("p.ja.org", "#+BEGIN_SRC\nplain text\n#+END_SRC\n");
+
   expect(plain).toContain('<pre tabindex="0">');
 });
 
 test(String.raw`math: $$...$$ / \[...\] render as centered display, $...$ stays inline`, async () => {
   const out = await bake("m.ja.org", "$$\na=b\n$$\n\ninline $x$ here\n\n\\[ y=2 \\]\n");
+
   // uniorg-rehype renders every latex-fragment as math-inline; our handler
   // upgrades $$ and \[ to display so KaTeX emits a centered .katex-display.
   expect([...out.matchAll(/katex-display/gu)]).toHaveLength(2); // $$ and \[ , not $x$
@@ -211,11 +231,13 @@ test(String.raw`math: $$...$$ / \[...\] render as centered display, $...$ stays 
 
 test("dETAILS summary: org markup is converted to HTML", async () => {
   const out = await bake("d.ja.org", "#+BEGIN_DETAILS =code= and *bold*\nhidden\n#+END_DETAILS\n");
+
   expect(out).toContain('<summary><code class="inline-verbatim">code</code> and <strong>bold</strong></summary>');
 });
 
 test("diff blocks: changed lines get .diff.add / .diff.remove for +/- backgrounds", async () => {
   const out = await bake("d.ja.org", "#+BEGIN_SRC diff\n- a\n+ b\n#+END_SRC\n");
+
   expect(out).toContain('<pre tabindex="0" class="hl'); // baked by the tree-sitter highlighter
   expect(out).toMatch(/class="line diff remove"/u); // `- a`
   expect(out).toMatch(/class="line diff add"/u); // `+ b`
@@ -228,6 +250,7 @@ test("card: [[card:URL]] -> link-card placeholder (URL with :// kept intact)", a
   // plain link) -- the point is the `card:` URL parses to linkType "card" with
   // the full URL intact.
   const { html } = await renderArticle("c.ja.org", "[[card:https://example.com/a?b=1]]\n");
+
   expect(html).toContain('<a class="link-card" data-link-card="" href="https://example.com/a?b=1">');
 });
 
@@ -236,6 +259,7 @@ test("preserve-breaks: soft newline -> <br>, but not against a block boundary", 
   // items become <br>. The newline before a nested block (here the sub-list) is
   // structural and must NOT become a <br>.
   const out = await bake("b.ja.org", "para X\npara Y\n\n- A\n  B\n\n- top\n  - nested\n");
+
   expect(out).toContain("<p>para X<br>para Y</p>"); // paragraph soft break
   expect(out).toContain("<li>A<br>B</li>"); // list-item continuation
   expect(out).toContain("<li>top<ul><li>nested</li></ul></li>"); // no <br> before nested <ul>
@@ -244,6 +268,7 @@ test("preserve-breaks: soft newline -> <br>, but not against a block boundary", 
 
 test("preserve-breaks: code-block newlines stay literal (no <br>)", async () => {
   const out = await bake("b.ja.org", "#+BEGIN_SRC bash\nx\ny\n#+END_SRC\n");
+
   expect(out).not.toContain("<br>");
 });
 
@@ -251,6 +276,7 @@ test("hardbreak: explicit org `\\\\` -> single <br> in paragraphs and list items
   // org's explicit line break `\\` at end of line becomes one <br> (NOT doubled
   // against preserve-breaks' own newline handling), in both prose and list items.
   const out = await bake("h.ja.org", "line A \\\\\nline B\n\n- item A \\\\\n  item B\n");
+
   expect(out).toContain("<p>line A <br>line B</p>"); // paragraph hard break
   expect(out).toContain("<li>item A <br>  item B</li>"); // list-item hard break
   expect(out).not.toContain("<br><br>"); // not doubled
@@ -258,11 +284,13 @@ test("hardbreak: explicit org `\\\\` -> single <br> in paragraphs and list items
 
 test("internal .org link -> .html", async () => {
   const out = await bake("l.ja.org", "see [[./other.org][other]]\n");
+
   expect(out).toContain('<a href="./other.html">other</a>');
 });
 
 test("internal .ja.org / .en.org link -> the page in the current language tree", async () => {
   const out = await bake("l.en.org", "see [[./a.ja.org][a]] and [[./b.en.org][b]]\n");
+
   expect(out).toContain('<a href="./a.html">a</a>');
   expect(out).toContain('<a href="./b.html">b</a>');
 });
@@ -274,6 +302,7 @@ test("lang: a source without a language tag is rejected", async () => {
 // --- 4. languages ------------------------------------------------------------
 test("lang: untranslated Japanese article gets a root stand-in with English chrome", async () => {
   const r = await renderAndBake("x.ja.org", "#+TITLE: Hi\n#+FILETAGS: :misc:\n[[./img/a.webp]]\n* Sec\nbody\n");
+
   expect(r.rel).toBe("ja/x.html");
   expect(r.out).toContain('<html lang="ja">');
   expect(r.out).toContain('<a href="/x.html" hreflang="en" lang="en"'); // switch -> stand-in
@@ -283,7 +312,9 @@ test("lang: untranslated Japanese article gets a root stand-in with English chro
   expect(r.out).toContain('href="/ja/tags/misc.html"');
   expect(r.pages.map((p) => p.rel)).toStrictEqual(["ja/x.html", "x.html", "en/x.html"]);
   expect(r.fallback).toMatchObject({ rel: "x.html" });
+
   const fb = String(r.fallback?.out);
+
   expect(fb).toContain('<html lang="ja">'); // the body is still Japanese
   expect(fb).toContain('<header role="banner" lang="en">');
   expect(fb).toContain('<footer role="contentinfo" lang="en">');
@@ -298,6 +329,7 @@ test("lang: untranslated Japanese article gets a root stand-in with English chro
 
 test("lang: translated pair links both ways; English at the root and /en/", async () => {
   const ja = await renderAndBake("diary/x.ja.org", "#+TITLE: Hi\nbody\n", { counterpart: true });
+
   expect(ja.fallback).toBeNull();
   expect(ja.pages.map((p) => p.rel)).toStrictEqual(["ja/diary/x.html"]);
   expect(ja.out).toContain('<link rel="alternate" hreflang="en" href="https://toyboot4e.github.io/diary/x.html">');
@@ -305,6 +337,7 @@ test("lang: translated pair links both ways; English at the root and /en/", asyn
   expect(ja.out).toContain(
     '<link rel="alternate" hreflang="x-default" href="https://toyboot4e.github.io/diary/x.html">',
   );
+
   const en = await renderAndBake(
     "diary/x.en.org",
     "#+TITLE: Hi\n#+FILETAGS: :misc:\n[[../img/a.webp]] [[./y.org][y]]\n",
@@ -312,6 +345,7 @@ test("lang: translated pair links both ways; English at the root and /en/", asyn
       counterpart: true,
     },
   );
+
   expect(en.rel).toBe("diary/x.html");
   expect(en.pages.map((p) => p.rel)).toStrictEqual(["diary/x.html", "en/diary/x.html"]);
   expect(en.lang).toBe("en");
@@ -328,17 +362,21 @@ test("lang: translated pair links both ways; English at the root and /en/", asyn
 
 test("lang: English-only article has no language switch", async () => {
   const en = await renderAndBake("x.en.org", "#+TITLE: Hi\nbody\n");
+
   expect(en.out).not.toContain('hreflang="ja" lang="ja"');
 });
 
 test("lang: only the English root index redirects Japanese browsers to /ja/", () => {
   const en = buildIndexHtml([], [], [], { ui: "en" });
+
   expect(en).toContain("location.replace('/ja/')");
   expect(en).toContain('<html lang="en" class="home">');
   expect(en).toContain('<link rel="canonical" href="https://toyboot4e.github.io/"/>');
   expect(en).toContain('<span aria-current="page">EN</span> / <a href="/ja/index.html" hreflang="ja" lang="ja"');
   expect(en).not.toContain('id="Diary"'); // no English diary yet
+
   const ja = buildIndexHtml([], [], []);
+
   expect(ja).not.toContain("location.replace");
   expect(ja).toContain('<a href="/index.html" hreflang="en" lang="en"');
 });

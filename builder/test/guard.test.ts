@@ -5,6 +5,7 @@ import { parseJson, recordOf } from "../src/guard.ts";
 
 test("guards accept the shapes the build writes", () => {
   const cache = parseJson('{"https://a":{"title":"A","kind":"card"}}', recordOf(isCard), "cache");
+
   expect(cache["https://a"]?.title).toBe("A");
   expect(isCoderefs([{ line: 0, label: "a", start: 1, end: 2 }])).toBe(true);
 });

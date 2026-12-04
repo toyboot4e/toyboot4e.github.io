@@ -397,7 +397,7 @@ function makeHandlers(st: RenderState): Handlers {
     // `#+ATTR_HTML` width is handled by uniorg-rehype + `liftMediaAttrs` (which
     // moves it onto the <img>), so it isn't touched here. Plain paragraphs fall
     // through to uniorg's default <p>.
-    paragraph(org) {
+    paragraph(org): Element | null {
       const cap = captionOf(org.affiliated);
       if (cap === null) {
         return null;
@@ -411,7 +411,7 @@ function makeHandlers(st: RenderState): Handlers {
     // Tables: replicate uniorg-rehype's default table rendering (so uncaptioned
     // tables are byte-identical) but wrap in <figure> when captioned -- the
     // default handler drops `#+CAPTION`. table.el tables fall through to default.
-    table(org) {
+    table(org): Element | null {
       if (org.tableType === "table.el") {
         return null;
       }
@@ -461,12 +461,12 @@ function makeHandlers(st: RenderState): Handlers {
     // up left-aligned inline -- only `\\begin{}` environments (latex-environment)
     // become centered `math-display`. Mirror the default handler but pick the
     // class from the delimiter, so rehype-katex renders display math centered.
-    "latex-fragment"(org) {
+    "latex-fragment"(org): Element {
       const display = org.value.startsWith("$$") || org.value.startsWith(String.raw`\[`);
       const cls = display ? ["math", "math-display"] : ["math", "math-inline"];
       return this.h(org, "span", { className: cls }, [textNode(expandMathbb(org.contents.trim()))]);
     },
-    "special-block"(org) {
+    "special-block"(org): Element | null {
       const t = org.blockType.toUpperCase();
       const kids = this.toHast(org.children, org);
       if (t === "DETAILS") {
@@ -516,7 +516,7 @@ function makeHandlers(st: RenderState): Handlers {
     // `data-coderefs` so the bake step re-creates the whole-line `<a class=
     // "coderef-off">` self-link + `<span class="coderef-anchor">` label (and prose
     // `[[(label)]]` jumps stay valid). Line numbers are opt-in via org's `-n`/`+n`.
-    "src-block"(org) {
+    "src-block"(org): Element {
       const lang = org.language ?? "";
       // uniorg-parse sets `switches` but its types omit it.
       const switches = "switches" in org && typeof org.switches === "string" ? org.switches : "";
@@ -572,7 +572,7 @@ function makeHandlers(st: RenderState): Handlers {
       const cap = captionOf(org.affiliated);
       return cap === null ? pre : captionedFigure(this, st, org, [pre], "listing", captionHast(this, cap));
     },
-    link(org) {
+    link(org): Element | null {
       const { rawLink } = org;
       const kids = this.toHast(org.children, org);
       // [[card:URL]] -> placeholder the bake pass fills from the cache. `card` is

@@ -167,10 +167,10 @@ export function startDevServer(port: number): DevServer {
     clients.clear();
   });
   return {
-    reload: (path) => {
+    reload: (path): void => {
       broadcast(path === undefined ? { type: "reload" } : { type: "reload", path });
     },
-    cssReload: () => {
+    cssReload: (): void => {
       broadcast({ type: "css" });
     },
   };
