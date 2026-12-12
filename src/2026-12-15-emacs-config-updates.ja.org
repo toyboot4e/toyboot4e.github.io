@@ -1,0 +1,193 @@
+#+TITLE: 僕の Magit は世界一速いかもしれない
+#+DATE: <2026-12-15 Tue>
+#+FILETAGS: :tools:
+
+* 背景
+
+Qiita [[https://qiita.com/advent-calendar/2026/emacs][Emacs Advent Calendar 2026]] 15 日目の記事です。
+
+2026 年の Emacs の設定を振り返ります。 [[*Magit の高速化]] まで飛んでも OK です。
+
+** =nix run=
+
+Nix ユーザで Vim (Evil) バインドが使える方はぜひ:
+
+#+BEGIN_SRC sh
+nix run github:toyboot4e/dotfiles#emacs -- -nw -f magit
+#+END_SRC
+
+せいぜい 8 フレーム (128 ms) ぐらいが我慢の限界だと思い出しましょう！
+
+* 設定内容
+
+今年は AI が設定を書いてくれました。
+
+** 起動高速化
+
+*** =tree-sitter= → =treesit=
+
+組み込みの =treesit= は =tree-sitter= よりも読み込みが速かったです。 *ここまで違うなら教えて欲しかった……！*　C ソースが使えるおかげかもしれません。
+
+*** =lsp-mode= のクライアントの読み込み
+
+必要な LSP クライアント (e.g., =lsp-rust=) のみの読み込みに修正しました。
+
+#+BEGIN_QUOTE
+メジャーモードと lsp client の対応を手動管理しており、メンテナンス性が最悪です。やはり他の LSP クライアントに乗り換えると良いのかもしれません。
+#+END_QUOTE
+
+*** First-frame rendering の最適化
+
+[[https://zenn.dev/zk_phi/books/cba129aacd4c1418ade4/viewer/c47f8eb7cd547b95ba91][擬似非同期ロード]] (incremental loading) は、パッケージをキューに入れ、 Emacs の起動後にじわじわロードするテクニックです。 First-frame rendering を高速化できます。
+
+擬似非同期ロード中にカーソルが止まったり、画面が更新されて *非常に不快* でした。しかし =tree-sitter= を始めとした負荷を取り除いた後だと、極めて有効なテクニックになりました。そういう事だったのかリリン。
+
+*** 組み込みパッケージの利用
+
+=go-mode.el= にバグがあり ([[https://github.com/dominikh/go-mode.el/issues/455][#455]]), 任意のファイルに対して =go-mode= がロードされていました。組み込みの =go-ts-mode.el= を使って回避できました。
+
+** デーモンの召喚
+
+Emacs daemon のプールを作って、常に一台の Emacs に控えてもらいます。普段は起動済みの daemon に接続するだけになります。悔しいですが、やはりこれが強いですね。
+
+** 起動高速化 (やり過ぎ)
+
+Daemon に持っていかれた気はしますが、引き続き起動を高速化します。
+
+*** バイトコード (=.elc=) > ネイティブコード (=.eln=)
+
+macOS では *ネイティブコードの読み込み (=dlopen=)* に一定の時間がかかります。小さなファイルはバイトコードとして読み込んだ方が速いです。
+
+擬似非同期ロードで読み込まれるパッケージ以外をバイトコードにすることで、若干高速に起動できました。
+
+#+BEGIN_SRC elisp
+;; early-init.el
+(setq load-no-native t)
+(add-hook 'emacs-startup-hook (lambda () (setq load-no-native nil)))
+#+END_SRC
+
+*** autoload の bundle 化
+
+通常の Emacs は *起動時に依存パッケージから autoload を抜き出して* 読み込みます。事前に =autoloads.el= ファイルにバンドルしておけば、 autoload の読み込みを高速化できます。
+
+#+BEGIN_QUOTE
+=package-initialize= は呼ばないことになります。
+#+END_QUOTE
+
+バンドルされた =autoloads.el= は 12,405 行ありました。大半が docstring ですが、なかなか重そうですね。
+
+*** load-path の並びの最適化
+
+=package.el= は =load-path= の先頭に依存パッケージの path を追加していきます。 Path の更新が $O(1)$ で終わるため妥当に聞こえますが、起動時は builtin パッケージが多いため、 *builtin パッケージを path の先頭に置いた方が起動は速いです* 。
+
+やはりファイル IO の定数倍は無視できません。
+
+*** load-path の bundle 化 (=.elc=)
+
+そもそも一つのディレクトリに依存パッケージ (=.elc=) への symlink をまとめておくと、 =load-path= エントリの数を大幅に削減できます。
+
+さらに builtin パッケージもバンドルすることで、 =load-path= エントリの数が =237= から =31= まで減りました。私の勝ちです。
+
+** Magit の高速化
+
+Magit のパフォーマンスを改善してもらいました。
+
+*** 巨大リポジトリで高速にステータスを開く
+
+[[https://github.com/NixOS/nixpkgs][NixOS/nixpkgs]] で =magit= が重過ぎる件ですが、 =Tag:= 行を消すだけで素早く起動できるようになります。直近十件のタグが見つかるまで 1 つずつコミットを遡るらしいです……？:
+
+#+BEGIN_SRC elisp
+(remove-hook 'magit-status-headers-hook #'magit-insert-tags-header)
+#+END_SRC
+
+また git 自体の =feature.untrackedCache= 設定を有効にし、 untracked files の追跡を高速化しました。
+
+*** git コマンドのキャッシュ
+
+Magit には git コマンドの出力をキャッシュする =magit--refresh-cache= 変数があります。このキャッシュを活かすため、幾つかの関数の body を以下の =let= で括りました:
+
+#+BEGIN_SRC elisp
+(let ((magit--refresh-cache (or magit--refresh-cache (list (cons 0 0)))))
+  ;; ...
+  )
+#+END_SRC
+
+*** git コマンドのキャッシュを高速で作る (prefetch)
+
+前もって git コマンドを並列で呼び出してキャッシュを作り、以降の処理を短縮します。これが強いです。
+
+*** Magit の擬似非同期ロード
+
+Doom Emacs が magit モジュールの incremental loading をしているので、真似してロードしておきます。
+
+*** コミットを高速で開く
+
+Tag, note や関連ブランチの情報を消して高速化しました。
+
+#+BEGIN_SRC elisp
+(setopt magit-revision-insert-related-refs-display-alist
+        '((follows . nil) (precedes . nil) (merged . nil) (contained . nil)))
+(remove-hook 'magit-revision-sections-hook #'magit-insert-revision-notes)
+#+END_SRC
+
+また =git= の呼び出しを =git log --format= による一括取得に置き換えました。 =git= コマンドの呼び出し数が =20= から =3= に減ったとか。
+
+さらに =git commit= を pty (擬似端末) ではなく pipe 上で起動すると 10ms ほど速くなるらしいです。ここでは dash シェルを使います。
+
+最適化のため、表示メッセージを減らして再描画を避け、ヘルプメッセージ (=Type C-c C-c to finish, ...=) 表示のディレイを消します。 AI ありがとう……。
+
+*** コミットフック (=jdx/hk=) の経過表示
+
+どうしてもコミットが遅かったのですが、コミットフック ([[https://github.com/jdx/hk][jdx/hk]]) が走っていたせいでした。仮に経過を表示して、高速に感じられるようになりました:
+
+#+CAPTION: 表示崩れしてる〜〜
+[[./img/2026-12-15-hk-hook.webp]]
+
+** その他
+
+*** パッチの宣言的割り当て
+
+パッチは =nix build= したタイミングで適用されます。依存パッケージのバグや、 advice できない範囲の修正はパッチ頼りになります。
+
+*** 本体パッチは諦める
+
+=emacs -ew= に複数のファイルを渡すと起動が遅くなりました。 C ソース (=treesit-language-available-p=) への修正が必要でしたが、 Emacs へのパッチはビルドが大変なので、 =advice= で修正してもらいました。
+
+*** Uniorg
+
+ブログのビルドを Emacs から [[https://github.com/rasendubi/uniorg][Uniorg]] (Org パーサ) ベースの TypeScript プロジェクトに移行しました。ビルドが速くなりました。
+
+#+BEGIN_QUOTE
+なぜかミラーボール 🪩 も回るようになりました。
+#+END_QUOTE
+
+*** 見た目の更新
+
+Magit のコミットグラフを =lazygit= 風にしてもらいました。僕の環境では崩れますが、ベターではあります:
+
+#+CAPTION: Unicode!
+[[./img/2026-12-15-magit-chars.webp]]
+
+*** 操作感の更新
+
+地味な操作感を更新をしました。 *伝わる気がしません* が、一応書いておきますね。
+
+- Magit のコミット画面 (revision buffer) を全面に表示します。閉じると元のレイアウトが復元します。
+- Insert mode 中の =C-o= を 1 つの履歴に組み込みます。ドットリピート対応にも対応しています。
+- =C-v I= をマルチカーソル的な挙動にしました。以下の例では編集に改行を含むため、 [[https://qiita.com/toyboot4e/items/9cd800b263503079795f#%E6%96%B9%E6%B3%95-4-%E8%A4%87%E6%95%B0%E8%A1%8C-insert-%E3%82%92-1-%E5%BA%A6%E3%81%AE%E3%81%BF%E8%A1%8C%E3%81%86-vscodevim][デフォルト設定では不可能な操作]] だったりします。
+
+#+CAPTION: Ghost text を表示
+#+ATTR_HTML: :width 176px
+[[img/2026-12-15-multi-insert-ghost-text.webp]]
+
+#+BEGIN_QUOTE
+以前 Emacs 勉強会でこの話題を LT にしたのですが、誰にも伝わっていなくてオワリ \(^_^)/ でした。その節はすみません。
+#+END_QUOTE
+
+* まとめ
+
+Emacs が爆速になりました。 AI 最強！
+
+ごった煮記事でしたが、見たくれた人がいればありがとうございます。
+
+引き続き Qiita [[https://qiita.com/advent-calendar/2026/emacs][Emacs Advent Calendar 2026]] を楽しみにしております。
