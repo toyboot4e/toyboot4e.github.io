@@ -332,6 +332,33 @@ test("internal .ja.org / .en.org link -> the page in the current language tree",
   expect(out).toContain('<a href="./b.html">b</a>');
 });
 
+test("heading link: [[Heading]] / [[*Heading]] -> #id, matched on rendered text", async () => {
+  const out = await bake(
+    "l.ja.org",
+    "see [[Magit の高速化]], [[*Magit の高速化][this]], [[*Magit の高速化]], [[=foo= bar]] and [[nope]]\n* Magit の高速化\n* =foo= bar\n",
+  );
+
+  expect(out).toContain('<a href="#Magit の高速化">Magit の高速化</a>');
+  expect(out).toContain('<a href="#Magit の高速化">this</a>');
+  expect(out).toContain(
+    '<a href="#Magit の高速化">Magit の高速化</a>, <a href="#Magit の高速化">this</a>, <a href="#Magit の高速化">Magit の高速化</a>',
+  );
+  expect(out).toContain('<a href="#foo bar"><code class="inline-verbatim">foo</code> bar</a>');
+  expect(out).not.toContain('href="#nope"');
+  expect(out).not.toContain("data-fuzzy");
+});
+
+test("#+LINK abbreviation: [[key]] / [[key:tag]] expand, %s takes the tag", async () => {
+  const out = await bake(
+    "l.ja.org",
+    "#+LINK: hk https://hackage.haskell.org/package/\n#+LINK: gh https://github.com/%s/issues\nsee [[hk][Hackage]], [[hk:apecs][apecs]] and [[gh:foo/bar]]\n",
+  );
+
+  expect(out).toContain('<a href="https://hackage.haskell.org/package/">Hackage</a>');
+  expect(out).toContain('<a href="https://hackage.haskell.org/package/apecs">apecs</a>');
+  expect(out).toContain('<a href="https://github.com/foo/bar/issues">https://github.com/foo/bar/issues</a>');
+});
+
 test("lang: a source without a language tag is rejected", async () => {
   await expect(renderAndBake("x.org", "x\n")).rejects.toThrow("<name>.ja.org");
 });

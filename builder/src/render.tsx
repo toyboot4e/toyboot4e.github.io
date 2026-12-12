@@ -34,6 +34,18 @@ export const SITE_URL = "https://toyboot4e.github.io/";
 // `https://` inside matched), so we had to sniff the raw link string instead.
 const PARSE_OPTS = { linkTypes: [...defaultOptions.linkTypes, "card"] };
 
+// Org matches a fuzzy link against the headline's org source, but our heading ids
+// are its rendered text (`=a= b` -> "a b"), so compare the link's rendered text.
+const orgPlainText = (src: string): string => {
+  const walk = (n: OrgNode): string => {
+    if ("value" in n && typeof n.value === "string") {
+      return n.value;
+    }
+    return "children" in n ? (n.children as OrgNode[]).map((c) => walk(c)).join("") : "";
+  };
+  return walk(unified().use(parse, PARSE_OPTS).parse(src)).trim();
+};
+
 // --- static chrome (header / footer / disco) -------------------------------
 // Inline nav/footer icon wrapper (Lucide, stroked). One <svg> with the shared
 // attributes; the caller supplies the <path>/<circle>/<rect> children.
@@ -306,6 +318,7 @@ type RenderState = {
   source: string; // the raw org source, for verbatim block slicing
   details: string[]; // `#+BEGIN_DETAILS <summary>` params, in order
   keyboards: string[]; // `#+BEGIN_KEYBOARD <layout>` params, in order
+  linkAbbrevs: ReadonlyMap<string, string>; // `#+LINK: key URL`
   blockCounter: { n: number }; // positional src-block counter (for coderef ids)
   tableCaps: (string | null)[]; // per-table caption HTML (recovered from source)
   tableCounter: { n: number }; // index into tableCaps, advanced per table
@@ -342,6 +355,30 @@ const CODEREF_RE = /\(ref:([^)]+)\)/u;
 // by keyboard.tsx (layouts uni-v4 / qwerty-24). uniorg drops the special-block
 // parameter line, so like DETAILS summaries the `#+BEGIN_KEYBOARD <layout>`
 // params are recovered from raw source and consumed in document order.
+// `#+LINK: key URL` abbreviations (uniorg leaves `org-link-expand-abbrev` a TODO).
+function linkAbbrevs(text: string): Map<string, string> {
+  const m = new Map<string, string>();
+  for (const [, key = "", url = ""] of text.matchAll(/^[ \t]*#\+LINK:[ \t]+(\S+)[ \t]+(.*?)[ \t]*$/gimu)) {
+    m.set(key, url);
+  }
+  return m;
+}
+
+// org-link-expand-abbrev: `[[key]]` / `[[key:tag]]`; `%s` takes the tag, `%h`
+// the URL-encoded tag, else the tag is appended.
+function expandAbbrev(abbrevs: ReadonlyMap<string, string>, link: string): string | null {
+  const m = /^([^:]*)(?:::?(.*))?$/su.exec(link);
+  const url = abbrevs.get(m?.[1] ?? "");
+  if (url === undefined) {
+    return null;
+  }
+  const tag = m?.[2] ?? "";
+  if (url.includes("%s")) {
+    return url.replaceAll("%s", tag);
+  }
+  return url.includes("%h") ? url.replaceAll("%h", encodeURIComponent(tag)) : url + tag;
+}
+
 function keyboardLayouts(text: string): string[] {
   return Array.from(text.matchAll(/^[ \t]*#\+BEGIN_KEYBOARD[ \t]*(\S*)[ \t]*$/gimu), ([, s = ""]) => s);
 }
@@ -581,6 +618,10 @@ function makeHandlers(st: RenderState): Handlers {
     link(org): Element | null {
       const { rawLink } = org;
       const kids = this.toHast(org.children, org);
+      const expanded = expandAbbrev(st.linkAbbrevs, rawLink);
+      if (expanded !== null) {
+        return this.h(org, "a", { href: expanded }, kids.length > 0 ? kids : [textNode(expanded)]);
+      }
       // [[card:URL]] -> placeholder the bake pass fills from the cache. `card` is
       // registered in PARSE_OPTS.linkTypes, so the parser hands us linkType
       // "card" with the prefix already stripped from `path`.
@@ -622,6 +663,18 @@ function makeHandlers(st: RenderState): Handlers {
         return this.h(org, "video", { src, controls: true, preload: "metadata", playsInline: true, poster }, [
           this.h(org, "a", { href: src }, [textNode(name)]),
         ]);
+      }
+      // [[*Heading]] / [[Heading]]: heading ids only exist after headingSelfLinks,
+      // so resolveHeadingLinks fills in the href.
+      if (org.linkType === "fuzzy") {
+        const label = orgPlainText(org.path.replace(/^\*/u, ""));
+        const bare = kids.length === 0 ? true : undefined;
+        return this.h(
+          org,
+          "a",
+          { href: rawLink, dataFuzzy: org.path, dataFuzzyBare: bare },
+          bare ? [textNode(label)] : kids,
+        );
       }
       // default handles http(s)/mailto/etc.
       return null;
@@ -756,6 +809,44 @@ function headingSelfLinks(): (tree: Root) => void {
     }
   };
   return walk;
+}
+
+function resolveHeadingLinks(): (tree: Root) => void {
+  return (tree) => {
+    const headings = new Map<string, Element>();
+    const links: Element[] = [];
+    const walk = (n: HNode): void => {
+      if (isElement(n)) {
+        if (/^h[1-6]$/u.test(n.tagName) && typeof n.properties.id === "string") {
+          headings.set(n.properties.id, n);
+        }
+        if (n.tagName === "a" && typeof n.properties["dataFuzzy"] === "string") {
+          links.push(n);
+        }
+      }
+      for (const c of childrenOf(n)) {
+        walk(c);
+      }
+    };
+    walk(tree);
+    for (const a of links) {
+      const target = orgPlainText(String(a.properties["dataFuzzy"]).replace(/^\*/u, ""));
+      const bare = a.properties["dataFuzzyBare"] === true;
+      a.properties["dataFuzzy"] = undefined;
+      a.properties["dataFuzzyBare"] = undefined;
+      const heading = headings.get(target);
+      if (heading === undefined) {
+        continue;
+      }
+      a.properties.href = `#${target}`;
+      // Like ox-html without section numbers, a bare link shows the headline's
+      // title, markup included. Only its self-link's content: an <a> can't nest.
+      const [self] = heading.children;
+      if (bare && heading.children.length === 1 && self !== undefined && isElement(self) && self.tagName === "a") {
+        a.children = structuredClone(self.children);
+      }
+    }
+  };
 }
 
 // A headline that is nothing but math (`*** $S_1, S_2$`) renders to a self-link
@@ -903,6 +994,7 @@ async function orgToBody(src: string, st: RenderState): Promise<string> {
     .use(liftMediaAttrs)
     .use(demoteHeadings)
     .use(headingSelfLinks)
+    .use(resolveHeadingLinks)
     // uniorg emits math as <span class="math math-inline|display">; render it
     // here (the bake step only matches \(...\) delimiters, which uniorg consumes).
     .use(rehypeKatex, { throwOnError: false, strict: false })
@@ -1320,6 +1412,7 @@ export async function renderArticle(
     // org markup in each `#+BEGIN_DETAILS <summary>` -> HTML (the handler is sync)
     details: await Promise.all(detailsSummaries(text).map(async (s) => orgInlineToHtml(s))),
     keyboards: keyboardLayouts(text),
+    linkAbbrevs: linkAbbrevs(text),
     blockCounter: { n: 0 },
     tableCaps,
     tableCounter: { n: 0 },
