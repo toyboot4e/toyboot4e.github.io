@@ -3,14 +3,10 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    git-hooks = {
-      url = "github:cachix/git-hooks.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs =
-    { nixpkgs, git-hooks, ... }:
+    { nixpkgs, ... }:
     let
       forAllSystems =
         f:
@@ -100,52 +96,8 @@
             ( cd builder && bun run linkcards "$@" )
           '';
         };
-
-      # pre-commit: oxfmt + oxlint + tsc over builder/ and src/style/*.ts, check only
-      # (never rewrites the staged files), and css-types, which regenerates the
-      # CSS-module typings (a changed typing fails the commit until it is
-      # staged). Installed by entering the devShell; also a flake check.
-      # Runs the locked tools from builder/node_modules (the nix-vendored copy
-      # when absent), since type-aware oxlint needs the builder's deps anyway.
-      preCommitFor =
-        pkgs:
-        let
-          nodeModules = nodeModulesFor pkgs;
-          builderHook =
-            name: script:
-            pkgs.writeShellApplication {
-              name = "pre-commit-${name}";
-              runtimeInputs = [ pkgs.bun ];
-              text = ''
-                [ -e builder/node_modules ] || ln -sfn ${nodeModules}/node_modules builder/node_modules
-                cd builder && bun run ${script}
-              '';
-            };
-          hook = name: script: {
-            enable = true;
-            name = "${name} (check only)";
-            entry = "${builderHook name script}/bin/pre-commit-${name}";
-            files = "^(builder/|src/style/.*\\.(ts|json)$)";
-            pass_filenames = false;
-          };
-        in
-        git-hooks.lib.${pkgs.stdenv.hostPlatform.system}.run {
-          src = ./.;
-          hooks = {
-            css-types = hook "css-types" "css-types" // {
-              name = "css-types (regenerate)";
-              files = "^builder/src/styles/";
-            };
-            oxfmt = hook "oxfmt" "fmt:check";
-            oxlint = hook "oxlint" "lint";
-            tsc = hook "tsc" "typecheck";
-          };
-        };
     in
     {
-      checks = forAllSystems (pkgs: {
-        pre-commit = preCommitFor pkgs;
-      });
       apps = forAllSystems (pkgs: {
         build = {
           type = "app";
@@ -158,12 +110,19 @@
       });
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
-          inherit (preCommitFor pkgs) shellHook;
+          # hk.pkl's git hooks run the locked tools from builder/node_modules
+          # (the nix-vendored copy when absent), since type-aware oxlint needs
+          # the builder's deps anyway.
+          shellHook = ''
+            [ -e builder/node_modules ] || ln -sfn ${nodeModulesFor pkgs}/node_modules builder/node_modules
+            hk install >/dev/null
+          '';
           packages =
             buildToolsFor pkgs
             ++ (with pkgs; [
               # dev-only tooling (not needed by the hermetic build)
               pnpm_12 # installs builder/ and scripts/a11y/ deps
+              hk # git hooks (hk.pkl)
               pinact
               watchexec
               zizmor
