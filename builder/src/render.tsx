@@ -1165,12 +1165,14 @@ function tagListHtml(tags: string[], ui: Lang): Raw {
 
 // Open tags of the headings a ToC lists (h2-h4 -- h1 is the page title). Matches
 // the `<h2 id="...">` the render pipeline emits (id via headingSelfLinks), robust
-// to attribute order.
+// to attribute order. Attribute values are scanned whole: hast leaves `<`/`>`
+// unescaped in them, so an id like `Vec<T>` would end a `[^>]*` match early.
+const TAG_ATTRS = String.raw`(?:\s+[^\s=>"]+(?:="[^"]*")?)*\s*`;
 // oxlint-disable-next-line eslint/require-unicode-regexp -- bun (JSC) drops backreference matches on non-ASCII input under `u`
-const TOC_HEADING_RE = /<h([2-4])\b([^>]*)>([\s\S]*?)<\/h\1>/g;
+const TOC_HEADING_RE = new RegExp(String.raw`<h([2-4])(${TAG_ATTRS})>([\s\S]*?)<\/h\1>`, "g");
 
-// Decode the handful of entities that survive tag-stripping back to text, so the
-// JSX label child re-escapes them exactly once (otherwise `&lt;` -> `&amp;lt;`).
+// Decode the handful of entities hast writes into an attribute value, so the JSX
+// attribute re-escapes them exactly once (otherwise `&amp;` -> `&amp;amp;`).
 // `&amp;` is decoded last so it can't re-introduce another entity.
 function decodeEntities(s: string): string {
   return s
@@ -1181,12 +1183,17 @@ function decodeEntities(s: string): string {
     .replaceAll("&amp;", "&");
 }
 
-type TocItem = { level: keyof typeof TOC_NODE_CLASS; id: string; label: string };
+type TocItem = { level: keyof typeof TOC_NODE_CLASS; id: string; html: string; ariaLabel: string | undefined };
 
 // Scoped indentation class per heading level (the list is flat, so the depth is
 // expressed by the link's class, not by nested <ul>s).
 const TOC_NODE_CLASS = { "2": toc.nodeH2, "3": toc.nodeH3, "4": toc.nodeH4 } as const;
 const isTocLevel = literal("2", "3", "4");
+
+// Anchors can't nest inside the ToC's own link, so the heading's self-link (and
+// any link in the headline) is unwrapped; the rest of its inline markup stays.
+const ANCHOR_TAG_RE = new RegExp(String.raw`<a${TAG_ATTRS}>|<\/a>`, "gu");
+const SELF_LINK_RE = new RegExp(String.raw`^<a(${TAG_ATTRS})>`, "u");
 
 // Build the static table of contents from a page's content HTML: a flat list of
 // links to its h2-h4 headings. Returns the `<nav>` plus the heading count, so the
@@ -1200,14 +1207,14 @@ function buildToc(contentHtml: string, c: Chrome): { nav: Raw; count: number } {
     if (id === undefined || id === "" || !isTocLevel(level)) {
       continue;
     }
-    // strip the inner self-link anchor / inline markup down to plain text
-    const label = decodeEntities(inner.replaceAll(/<[^>]+>/gu, ""))
-      .replaceAll(/\s+/gu, " ")
-      .trim();
-    if (label === "") {
+    // a math-only headline's self-link carries its only name (nameMathOnlyHeadings)
+    const selfLink = SELF_LINK_RE.exec(inner)?.[1] ?? "";
+    const ariaLabel = /\saria-label="([^"]*)"/u.exec(selfLink)?.[1];
+    const html = inner.replaceAll(ANCHOR_TAG_RE, "").trim();
+    if (html.replaceAll(/<[^>]+>/gu, "").trim() === "" && ariaLabel === undefined) {
       continue;
     }
-    items.push({ level, id, label });
+    items.push({ level, id, html, ariaLabel: ariaLabel === undefined ? undefined : decodeEntities(ariaLabel) });
   }
   const nav = (
     <nav id="toc" class={toc.toc} aria-label={UI[c.ui].toc} lang={chromeLang(c)}>
@@ -1215,8 +1222,8 @@ function buildToc(contentHtml: string, c: Chrome): { nav: Raw; count: number } {
         <ul class={toc.tocList}>
           {items.map((it) => (
             <li>
-              <a class={`${toc.tocLink} ${TOC_NODE_CLASS[it.level]}`} href={`#${it.id}`}>
-                {it.label}
+              <a class={`${toc.tocLink} ${TOC_NODE_CLASS[it.level]}`} href={`#${it.id}`} aria-label={it.ariaLabel}>
+                {raw(it.html)}
               </a>
             </li>
           ))}

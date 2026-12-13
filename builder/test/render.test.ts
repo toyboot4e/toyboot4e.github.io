@@ -105,6 +105,26 @@ test("toc: static list from headings, scrollspy shipped only when present", asyn
   expect(out).toContain('defer src="/style/toc.min.js"'); // scrollspy shipped
 });
 
+test("toc: entries keep the headline's inline markup", async () => {
+  const out = await bake("t.ja.org", "* =Vec<T>= and *bold*\nbody\n");
+  const start = out.indexOf('<nav id="toc"');
+  const nav = out.slice(start, out.indexOf("</nav>", start));
+
+  expect(nav).toContain(
+    `href="#Vec<T> and bold"><code class="inline-verbatim">Vec&lt;T&gt;</code> and <strong>bold</strong></a>`,
+  );
+});
+
+test("toc: no nested anchors from a linked headline, math-only entry keeps its name", async () => {
+  const out = await bake("t.ja.org", "* [[https://example.com][site]] =x=\nbody\n* $S_1$\nbody\n");
+  const start = out.indexOf('<nav id="toc"');
+  const nav = out.slice(start, out.indexOf("</nav>", start));
+
+  expect(nav).toContain('href="#site x">site <code class="inline-verbatim">x</code></a>');
+  expect(nav).not.toContain("example.com");
+  expect(nav).toMatch(/href="#S_1" aria-label="S_1"><span class="katex">/u);
+});
+
 // --- 3. behavior assertions (components, tiny inputs) ----------------------
 test("coderef: line wrapped in .coderef-off, marker -> anchor, prose link styled", async () => {
   const out = await bake("c.ja.org", "#+BEGIN_SRC haskell\nmain = a -- (ref:a)\n#+END_SRC\n\nsee [[(a)]]\n");
