@@ -20,7 +20,8 @@
   top: 3.75rem; /* clear the sticky header */
   margin-top: 2.5rem; /* align with the title block's top */
   max-height: calc(100vh - 4.5rem);
-  width: 250px;
+  min-width: 250px;
+  max-width: 360px;
   overflow-y: auto;
   margin-left: 33px; /* 32px + --border-width */
   padding-left: 0rem;
