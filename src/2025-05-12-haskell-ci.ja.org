@@ -2,6 +2,7 @@
 #+DATE: <2025-05-12 Mon>
 #+FILETAGS: :haskell:
 #+THUMBNAIL: img/2025-05-12-ci.webp
+#+THUMBNAIL_FIT: width
 
 * 背景
 

@@ -2,6 +2,7 @@
 #+DATE: <2026-12-05 Sat>
 #+FILETAGS: :tools:
 #+THUMBNAIL: img/2026-12-05-thumbnail.webp
+#+THUMBNAIL_FIT: width
 
 * 背景
 

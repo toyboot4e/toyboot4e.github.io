@@ -2,6 +2,7 @@
 #+DATE: <2024-11-05 Tue>
 #+FILETAGS: :misc:
 #+THUMBNAIL: img/2024-11-05-phpstan.webp
+#+THUMBNAIL_FIT: width
 
 PHP 8.2 を環境構築し、ナップサック問題を解いてみました。
 
