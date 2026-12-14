@@ -1,6 +1,6 @@
 #+TITLE: 僕の Magit は世界一速いかもしれない
 #+DATE: <2026-12-15 Tue>
-#+FILETAGS: :tools:
+#+FILETAGS: :emacs:
 #+THUMBNAIL: ./img/2026-12-15-magit-chars.webp
 
 * 背景
