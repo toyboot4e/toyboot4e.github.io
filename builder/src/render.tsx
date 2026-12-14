@@ -10,7 +10,8 @@ import { defaultOptions } from "uniorg-parse/lib/parse-options.js";
 import uniorg2rehype, { type Options as RehypeOptions } from "uniorg-rehype";
 import rehypeKatex from "rehype-katex";
 import stringify from "rehype-stringify";
-import { arrayOf, isBoolean, isString, literal, nullable, objectOf } from "./guard.ts";
+import { arrayOf, isBoolean, isNumber, isString, literal, nullable, objectOf } from "./guard.ts";
+import type { Size } from "./image-size.ts";
 import { h, Fragment, raw, render, type Child, type Raw } from "./html.ts";
 // Scoped CSS-module class maps, resolved directly by Vite (`vite build` at bundle
 // time, vite-node under watch). Each default export is `{ authoredName: scopedName }`. The matching
@@ -306,6 +307,22 @@ function thumbnailSrc(v: string | undefined): string | null {
   }
   return `/${v.trim().replace(/^(?:\.\/|\/)+/u, "")}`;
 }
+// How a card fits its thumbnail: `cover` crops to the 1.91:1 OGP box, `width`
+// shows it whole at its own ratio, `contain` letterboxes it inside the box.
+export const THUMBNAIL_FITS = ["cover", "width", "contain"] as const;
+export type ThumbnailFit = (typeof THUMBNAIL_FITS)[number];
+const isThumbnailFit = literal(...THUMBNAIL_FITS);
+
+function thumbnailFitOf(v: string | undefined): ThumbnailFit | null {
+  if (v === undefined || v === "") {
+    return null;
+  }
+  if (!isThumbnailFit(v)) {
+    throw new Error(`#+THUMBNAIL_FIT: unknown value "${v}" (expected ${THUMBNAIL_FITS.join(" / ")})`);
+  }
+  return v;
+}
+
 function absUrl(v: string | null): string | null {
   if (v === null || /^https?:\/\//u.test(v)) {
     return v;
@@ -1054,6 +1071,9 @@ export type Meta = {
   dateIso: string;
   tags: string[];
   thumbnail: string | null;
+  // null: not set by `#+THUMBNAIL_FIT`, left to renderAndBake's size check
+  thumbnailFit: ThumbnailFit | null;
+  thumbnailSize: Size | null;
   draft: boolean;
   description: string;
 };
@@ -1067,6 +1087,8 @@ export const isMeta = objectOf<Meta>({
   dateIso: isString,
   tags: arrayOf(isString),
   thumbnail: nullable(isString),
+  thumbnailFit: nullable(isThumbnailFit),
+  thumbnailSize: nullable(objectOf<Size>({ width: isNumber, height: isNumber })),
   draft: isBoolean,
   description: isString,
 });
@@ -1317,6 +1339,12 @@ function articleTitleBlock(m: Meta, ui: Lang, notice?: Raw): Raw {
 // One card in the listing `<ul>`. The card IS the <li> (it was already the flex
 // item), so AT announces "list, N items" and can step card-by-card instead of
 // wading through an undifferentiated run of title/date/tag links.
+const thumbnailFitClass: Record<ThumbnailFit, string> = {
+  cover: card.thumbnailCover,
+  width: card.thumbnailWidth,
+  contain: card.thumbnailContain,
+};
+
 function articleCard(m: Meta, eager: boolean, ui: Lang): Raw {
   return (
     <li class={card.articleCard}>
@@ -1338,8 +1366,10 @@ function articleCard(m: Meta, eager: boolean, ui: Lang): Raw {
       </div>
       {m.thumbnail !== null && (
         <img
-          class={card.articleCardThumbnail}
+          class={`${card.articleCardThumbnail} ${thumbnailFitClass[m.thumbnailFit ?? "cover"]}`}
           src={m.thumbnail}
+          width={m.thumbnailSize?.width}
+          height={m.thumbnailSize?.height}
           alt=""
           loading={eager ? "eager" : "lazy"}
           decoding="async"
@@ -1438,6 +1468,8 @@ export async function renderArticle(
     dateIso: isoDate(kw.get("DATE") ?? ""),
     tags,
     thumbnail: thumbnailSrc(kw.get("THUMBNAIL")),
+    thumbnailFit: thumbnailFitOf(keyword(kw, "THUMBNAIL_FIT")),
+    thumbnailSize: null,
     draft: false,
     description: keyword(kw, "DESCRIPTION") ?? firstParagraphText(body),
   };

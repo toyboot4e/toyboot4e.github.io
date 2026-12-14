@@ -10,6 +10,8 @@
 //   UPDATE_GOLDEN=1 bun test
 import { test, expect } from "vitest";
 import { readdir, readFile, writeFile, mkdir } from "node:fs/promises";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseHTML } from "linkedom";
 import { renderAndBake } from "../src/render-bake.ts";
@@ -234,6 +236,35 @@ test("article card: scoped class, org-markup title, thumbnail path", async () =>
   expect(html).toContain(`class="${card.articleCard}"`); // CSS-module scoped class
   expect(html).toContain('<code class="inline-verbatim">code</code> t'); // title htmlized
   expect(html).toContain('src="/img/a.webp"'); // thumbnail not /img/img/
+});
+
+// a PNG header: signature + IHDR width/height
+function pngHeader(w: number, h: number): Buffer {
+  const b = Buffer.alloc(32);
+  b.write("\u0089PNG", 0, "latin1");
+  b.writeUInt32BE(w, 16);
+  b.writeUInt32BE(h, 20);
+  return b;
+}
+
+test("article card: thumbnail fit from the image ratio, #+THUMBNAIL_FIT overrides", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "thumb-"));
+  writeFileSync(join(dir, "wide.png"), pngHeader(1384, 158));
+  writeFileSync(join(dir, "og.png"), pngHeader(1200, 630));
+  const metaOf = async (org: string): Promise<Meta> => {
+    const r = await renderAndBake("a.ja.org", org, { src: dir });
+    return r.meta;
+  };
+
+  const wide = await metaOf("#+THUMBNAIL: ./wide.png\nx\n");
+  const og = await metaOf("#+THUMBNAIL: og.png\nx\n");
+  const forced = await metaOf("#+THUMBNAIL: wide.png\n#+THUMBNAIL_FIT: contain\nx\n");
+  const html = buildIndexHtml([wide], [], []);
+
+  expect([wide.thumbnailFit, og.thumbnailFit, forced.thumbnailFit]).toStrictEqual(["width", "cover", "contain"]);
+  expect(html).toContain(`class="${card.articleCardThumbnail} ${card.thumbnailWidth}"`);
+  expect(html).toContain('width="1384" height="158"');
+  await expect(metaOf("#+THUMBNAIL_FIT: fill\nx\n")).rejects.toThrow("THUMBNAIL_FIT");
 });
 
 test("title: <title> strips org markup, <h1> keeps it", async () => {

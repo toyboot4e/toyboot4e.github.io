@@ -41,12 +41,25 @@
 .articleCardThumbnail {
   display: block;
   width: 100%;
-  /* Twitter OGP image aspect */
-  aspect-ratio: 1.91 / 1;
-  object-fit: cover;
   /* Flush to the card border. */
   border-radius: 0;
   background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+/* Twitter OGP image aspect */
+.thumbnailCover {
+  aspect-ratio: 1.91 / 1;
+  object-fit: cover;
+}
+
+/* Its own ratio, reserved from the width/height attributes before load. */
+.thumbnailWidth {
+  height: auto;
+}
+
+.thumbnailContain {
+  aspect-ratio: 1.91 / 1;
+  object-fit: contain;
 }
 
 .articleCardMeta {

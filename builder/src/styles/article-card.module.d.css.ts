@@ -6,5 +6,8 @@ declare const classes: {
   readonly articleCardMeta: "article-card_articleCardMeta";
   readonly articleCardThumbnail: "article-card_articleCardThumbnail";
   readonly articleList: "article-card_articleList";
+  readonly thumbnailContain: "article-card_thumbnailContain";
+  readonly thumbnailCover: "article-card_thumbnailCover";
+  readonly thumbnailWidth: "article-card_thumbnailWidth";
 };
 export default classes;

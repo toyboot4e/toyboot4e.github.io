@@ -53,7 +53,8 @@ const cache = new Map<string, Entry>();
 
 // The metadata fields the index/tag cards render -- a change in any of these
 // (not a body-only edit) means the index + tag pages must be regenerated.
-const metaKey = (m: Meta): string => JSON.stringify([m.href, m.titleHtml, m.date, m.tags, m.thumbnail]);
+const metaKey = (m: Meta): string =>
+  JSON.stringify([m.href, m.titleHtml, m.date, m.tags, m.thumbnail, m.thumbnailFit, m.thumbnailSize]);
 
 const regenIndexTags = async (): Promise<void> => writeIndexAndTags(listings(cache.values()));
 
