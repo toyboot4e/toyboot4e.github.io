@@ -4,7 +4,7 @@
   "description": "Vite-based build for the devlog (uniorg render + tree-sitter/KaTeX bake, CSS modules).",
   "type": "module",
   "scripts": {
-    "bundle": "vite build -c vite.build.config.ts",
+    "bundle": "bun --bun vite build -c vite.build.config.ts",
     "build": "bun run bundle && bun dist/main.js",
     "assets": "ASSETS_CLI=1 bun src/assets.ts",
     "linkcards": "bun src/fetch-linkcards.ts",
