@@ -113,6 +113,8 @@ Magit には git コマンドの出力をキャッシュする =magit--refresh-c
   )
 #+END_SRC
 
+Magit の末端の関数は大体この変数を参照するため、バインドするだけで速くなりますね。
+
 *** git コマンドのキャッシュを高速で作る (prefetch)
 
 前もって git コマンドを並列で呼び出してキャッシュを作り、以降の処理を短縮します。これが強いです。
@@ -152,7 +154,7 @@ Tag, note や関連ブランチの情報を消して高速化しました。
 
 *** 本体パッチは諦める
 
-=emacs -ew= に複数のファイルを渡すと起動が遅くなりました。 C ソース (=treesit-language-available-p=) への修正が必要でしたが、 Emacs へのパッチはビルドが大変なので、 =advice= で修正してもらいました。
+=emacs -ew= に複数のファイルを渡すと起動が遅くなりました。 C ソース (=treesit-language-available-p=) への修正が必要でしたが、 Emacs へのパッチはビルドが大変なため、 =advice= で修正してもらいました。
 
 *** Uniorg
 
@@ -185,10 +187,14 @@ Magit のコミットグラフを =lazygit= 風にしてもらいました。僕
 以前 Emacs 勉強会でこの話題を LT にしたのですが、誰にも伝わっていなくてオワリ \(^_^)/ でした。その節はすみません。
 #+END_QUOTE
 
+*** 尊師スタイル
+
+そういえばトバログの [[https://fareast-gadget.com/typesticks/][Typesticks]] で Mac の上に [[https://shop.yushakobo.jp/products/11895][Mejiro31]] を置き、尊師スタイルをしています。周辺環境構築ということで、一応……
+
 * まとめ
 
 Emacs が爆速になりました。 AI 最強！
 
-ごった煮記事でしたが、見たくれた人がいればありがとうございます。
+ごった煮の設定記事でしたが、見たくれた人がいればありがとうございます。
 
 引き続き Qiita [[https://qiita.com/advent-calendar/2026/emacs][Emacs Advent Calendar 2026]] を楽しみにしております。
