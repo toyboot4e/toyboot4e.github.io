@@ -21,6 +21,7 @@ ltximg
 /src/style/style.min.css
 /src/style/prism-dark.min.css
 /src/style/prism-light.min.css
+/src/style/code.min.js
 /src/style/disco.min.js
 /src/style/toc.min.js
 /src/style/nav.min.js

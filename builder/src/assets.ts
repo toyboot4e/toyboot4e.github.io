@@ -4,7 +4,7 @@
 //      SAME vite.config.ts `generateScopedName` the render uses, so the class
 //      names match. Built with Vite's programmatic API (write:false, in-memory).
 //   2. plain style CSS -> *.min.css (lightningcss minify, url()/data: kept verbatim).
-//   3. style.ts / disco.ts / toc.ts / nav.ts -> *.min.js (rolldown bundle + minify for the browser).
+//   3. style.ts / disco.ts / toc.ts / nav.ts / code.ts -> *.min.js (rolldown bundle + minify for the browser).
 // rolldown and lightningcss are Vite's own bundler and CSS minifier, so the
 // whole build runs on one toolchain.
 import { build as viteBuild } from "vite";
@@ -99,7 +99,7 @@ export async function buildAssets(): Promise<void> {
     // 2. Plain CSS -> *.min.css (minify only; keep every url()/data: URI as authored).
     ...["style"].map(async (f) => writeAsset(`${f}.min.css`, await minifyCss(join(STYLE, `${f}.css`)))),
     // 3. Browser TS -> *.min.js (bundle + minify).
-    ...["style", "disco", "toc", "nav"].map(async (f) =>
+    ...["style", "disco", "toc", "nav", "code"].map(async (f) =>
       writeAsset(`${f}.min.js`, await bundleScript(join(STYLE, `${f}.ts`))),
     ),
   ]);

@@ -623,6 +623,66 @@ html[data-theme="dark"] .hl {
   }
 }
 
+/* Copy button (code.ts): pinned to the block's top-right corner by a wrapper,
+   since the <pre> itself scrolls. The wrapper has no box of its own, so the
+   <pre>'s margins collapse through it and `top`/`right` measure from the <pre>. */
+.code-block {
+  position: relative;
+}
+
+/* `.code-block` scope: outranks simple.css's `button:enabled:hover` fill */
+.code-block .copy-button {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  display: flex;
+  margin: 0;
+  padding: 0.35rem;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--text-light);
+  background: var(--bg);
+  border: var(--border-width) solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.code-block .copy-button:hover,
+.code-block .copy-button.copied {
+  color: var(--accent);
+  background: var(--bg);
+  border-color: var(--accent);
+}
+
+/* Keyboard (the <pre> is focusable too) and touch screens, which have no hover. */
+.code-block:hover .copy-button,
+.code-block:focus-within .copy-button,
+.code-block .copy-button.copied {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .code-block .copy-button {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .code-block .copy-button {
+    transition: opacity 0.15s ease-out;
+  }
+}
+
+.copy-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Line numbers: opt-in per block (org `-n`/`+n`). A CSS counter on the `.line`
    spans draws the gutter; highlight.ts seeds `counter-reset: ln <start-1>`
    inline on <code> so it begins at the requested source line. */

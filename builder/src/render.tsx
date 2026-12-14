@@ -1270,7 +1270,8 @@ function page(opts: {
   const c: Chrome = { ui: opts.ui, mark: opts.ui !== opts.lang };
   // h(...) builds strings eagerly, so the content is already serialised here --
   // scan it for headings and emit the ToC statically (no client-side pass).
-  const { nav, count } = buildToc(render(opts.content), c);
+  const content = render(opts.content);
+  const { nav, count } = buildToc(content, c);
   return (
     <Fragment>
       {raw("<!DOCTYPE html>")}
@@ -1292,6 +1293,11 @@ function page(opts: {
               only on pages that actually have a ToC */}
           {count > 0 && <script type="text/javascript" defer src="/style/toc.min.js"></script>}
           <script type="text/javascript" defer src="/style/nav.min.js"></script>
+          {/* `<pre>`: a code block, raw or already baked (a stand-in's body);
+              a link card may become a GitHub code embed */}
+          {/<pre\b|data-link-card/u.test(content) && (
+            <script type="text/javascript" defer src="/style/code.min.js"></script>
+          )}
         </body>
       </html>
     </Fragment>
