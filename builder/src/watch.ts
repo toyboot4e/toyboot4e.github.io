@@ -31,7 +31,17 @@ import { join, dirname, relative, sep } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 import { renderAndBake } from "./render-bake.ts";
 import { VIDEO_RE, type Meta } from "./render.tsx";
-import { SRC, OUT, STATIC_RE, fullBuild, listings, makePoster, writeIndexAndTags } from "./build.ts";
+import {
+  SRC,
+  OUT,
+  STATIC_RE,
+  fullBuild,
+  listings,
+  makeOgImage,
+  makeOgImages,
+  makePoster,
+  writeIndexAndTags,
+} from "./build.ts";
 import { counterpartOf, destsOf, fallbackRelOf, isPublished, langOf, outRelOf, type Lang } from "./lang.ts";
 import { startDevServer, type DevServer } from "./dev-server.ts";
 import { errorText } from "./guard.ts";
@@ -109,6 +119,7 @@ async function onOrgFile(relOrg: string): Promise<void> {
     // oxlint-disable-next-line eslint/no-await-in-loop -- four pages at most
     await writeFile(dest, page.out);
   }
+  await makeOgImage(r.meta);
   const prev = cache.get(r.rel);
   const reindex = !prev || metaKey(prev.meta) !== metaKey(r.meta);
   cache.set(r.rel, { lang: r.lang, isDiary: r.isDiary, meta: r.meta });
@@ -194,6 +205,7 @@ async function onStatic(relStatic: string): Promise<void> {
   if (VIDEO_RE.test(relStatic)) {
     await makePoster(relStatic);
   }
+  await makeOgImages(Array.from(cache.values(), (e) => e.meta).filter((m) => m.thumbnail === `/${relStatic}`));
   dev?.reload();
   log(`static ${relStatic} (${since(t)})`);
 }

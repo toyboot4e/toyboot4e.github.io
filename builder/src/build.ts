@@ -14,7 +14,16 @@ import { existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { spawn } from "node:child_process";
 import { cpus } from "node:os";
-import { buildIndexHtml, buildTagHtml, isMeta, posterOf, VIDEO_RE, type Meta } from "./render.tsx";
+import {
+  buildIndexHtml,
+  buildTagHtml,
+  isMeta,
+  OG_IMAGE_SIZE,
+  paddedOgImageOf,
+  posterOf,
+  VIDEO_RE,
+  type Meta,
+} from "./render.tsx";
 // Light helpers only -- the orchestrator must NOT import bake.ts (its tree-sitter
 // grammar-loading setup is heavy); the render shards own the bake.
 import { copyKatexAssets, isBakeStats, mergeStats, stamp, type BakeStats } from "./bake-util.ts";
@@ -91,6 +100,28 @@ export async function listStatic(dir: string, base = dir): Promise<string[]> {
   return lists.flat();
 }
 
+async function ffmpeg(args: string[], what: string): Promise<Buffer> {
+  const child = spawn("ffmpeg", ["-v", "error", "-y", ...args], { stdio: ["ignore", "pipe", "pipe"] });
+  const out: Buffer[] = [];
+  let err = "";
+  child.stdout.on("data", (d: Buffer) => {
+    out.push(d);
+  });
+  child.stderr.on("data", (d: Buffer) => {
+    err += d.toString();
+  });
+  return new Promise<Buffer>((resolve, reject) => {
+    child.on("error", reject);
+    child.on("exit", (code) => {
+      if (code === 0) {
+        resolve(Buffer.concat(out));
+      } else {
+        reject(new Error(`ffmpeg: no ${what}: ${err.trim()}`));
+      }
+    });
+  });
+}
+
 // A video's last frame as its poster (`posterOf`). iOS WebKit paints no frame
 // of a video before playback, and style.ts resets an ended video, which then
 // shows the poster: the last frame keeps that reset invisible.
@@ -99,25 +130,50 @@ export async function makePoster(rel: string): Promise<void> {
   await mkdir(dirname(dest), { recursive: true });
   // `reverse` over the last second: only the final frame is encoded.
   // oxfmt-ignore
-  const args = [
-    "-v", "error", "-y", "-sseof", "-1", "-i", join(SRC, rel), "-vf", "reverse", "-frames:v", "1",
+  await ffmpeg([
+    "-sseof", "-1", "-i", join(SRC, rel), "-vf", "reverse", "-frames:v", "1",
     "-f", "image2", "-c:v", "libwebp", "-quality", "80", "-compression_level", "6", dest,
-  ];
-  const child = spawn("ffmpeg", args, { stdio: ["ignore", "ignore", "pipe"] });
-  let err = "";
-  child.stderr.on("data", (d: Buffer) => {
-    err += d.toString();
-  });
-  await new Promise<void>((resolve, reject) => {
-    child.on("error", reject);
-    child.on("exit", (code) => {
-      if (code === 0) {
-        resolve();
-      } else {
-        reject(new Error(`ffmpeg: no poster for ${rel}: ${err.trim()}`));
-      }
-    });
-  });
+  ], `poster for ${rel}`);
+}
+
+// The padded og:image of a thumbnail the card shows whole (`paddedOgImageOf`):
+// fitted into the OG box edge to edge, as the card shows it, on the mean colour
+// of its top and bottom rows so the padding continues the screenshot's
+// background (a corner pixel can be a stray border). Lossless: lossy webp's
+// colour shift draws a visible seam between padding and image.
+export async function makeOgImage(meta: Pick<Meta, "thumbnail" | "thumbnailFit">): Promise<void> {
+  const og = paddedOgImageOf(meta);
+  if (og === null || meta.thumbnail === null) {
+    return;
+  }
+  const src = join(SRC, meta.thumbnail);
+  const dest = join(OUT, og);
+  await mkdir(dirname(dest), { recursive: true });
+  // oxfmt-ignore
+  const px = await ffmpeg([
+    "-i", src, "-vf", "split[a][b];[a]crop=iw:1:0:0[t];[b]crop=iw:1:0:ih-1[u];[t][u]vstack,scale=1:1:flags=area",
+    "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1",
+  ], `edge colour of ${meta.thumbnail}`);
+  const color = `0x${px.subarray(0, 3).toString("hex").padStart(6, "f")}`;
+  const { width: w, height: h } = OG_IMAGE_SIZE;
+  const box = `w=${w}:h=${h}:force_original_aspect_ratio=decrease`;
+  // oxfmt-ignore
+  await ffmpeg([
+    "-i", src, "-vf", `scale=${box}:flags=lanczos,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=${color}`,
+    "-frames:v", "1", "-f", "image2", "-c:v", "libwebp", "-lossless", "1", "-compression_level", "6", dest,
+  ], `og:image for ${meta.thumbnail}`);
+}
+
+// One per distinct thumbnail: a ja/en pair shares it.
+export async function makeOgImages(metas: Iterable<Pick<Meta, "thumbnail" | "thumbnailFit">>): Promise<void> {
+  const byOg = new Map<string, Pick<Meta, "thumbnail" | "thumbnailFit">>();
+  for (const m of metas) {
+    const og = paddedOgImageOf(m);
+    if (og !== null) {
+      byOg.set(og, m);
+    }
+  }
+  await Promise.all(Array.from(byOg.values(), async (m) => makeOgImage(m)));
 }
 
 // Copy static files into OUT, plus a generated poster per video. Rendered pages
@@ -281,9 +337,10 @@ export async function fullBuild(): Promise<FullBuild> {
   ]);
   lap("render+assets+static+katex");
 
-  const ls = listings(outs.flatMap((o) => o.results));
-  await writeIndexAndTags(ls);
-  lap("index+tags");
+  const results = outs.flatMap((o) => o.results);
+  const ls = listings(results);
+  await Promise.all([writeIndexAndTags(ls), makeOgImages(results.map((r) => r.meta))]);
+  lap("index+tags+og");
 
   return { outs, listings: ls, stats: mergeStats(outs.map((o) => o.stats)), nStatic };
 }

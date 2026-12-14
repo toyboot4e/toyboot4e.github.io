@@ -267,6 +267,19 @@ test("article card: thumbnail fit from the image ratio, #+THUMBNAIL_FIT override
   await expect(metaOf("#+THUMBNAIL_FIT: fill\nx\n")).rejects.toThrow("THUMBNAIL_FIT");
 });
 
+test("og:image: a thumbnail the card shows whole links its padded copy", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "og-"));
+  writeFileSync(join(dir, "wide.png"), pngHeader(1384, 158));
+  writeFileSync(join(dir, "og.png"), pngHeader(1200, 630));
+  const wide = await renderAndBake("a.ja.org", "#+THUMBNAIL: wide.png\nx\n", { src: dir });
+  const og = await renderAndBake("b.ja.org", "#+THUMBNAIL: og.png\nx\n", { src: dir });
+
+  expect(wide.out).toContain('<meta property="og:image" content="https://toyboot4e.github.io/wide.og.webp">');
+  expect(wide.out).toContain('<meta property="og:image:width" content="1200">');
+  expect(og.out).toContain('<meta property="og:image" content="https://toyboot4e.github.io/og.png">');
+  expect(og.out).toContain('<meta property="og:image:height" content="630">');
+});
+
 test("title: <title> strips org markup, <h1> keeps it", async () => {
   const out = await bake("t.ja.org", "#+TITLE: =org= and *bold*\nx\n");
 

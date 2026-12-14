@@ -11,7 +11,8 @@ import uniorg2rehype, { type Options as RehypeOptions } from "uniorg-rehype";
 import rehypeKatex from "rehype-katex";
 import stringify from "rehype-stringify";
 import { arrayOf, isBoolean, isNumber, isString, literal, nullable, objectOf } from "./guard.ts";
-import type { Size } from "./image-size.ts";
+import { join } from "node:path";
+import { imageSize, type Size } from "./image-size.ts";
 import { h, Fragment, raw, render, type Child, type Raw } from "./html.ts";
 // Scoped CSS-module class maps, resolved directly by Vite (`vite build` at bundle
 // time, vite-node under watch). Each default export is `{ authoredName: scopedName }`. The matching
@@ -321,6 +322,40 @@ function thumbnailFitOf(v: string | undefined): ThumbnailFit | null {
     throw new Error(`#+THUMBNAIL_FIT: unknown value "${v}" (expected ${THUMBNAIL_FITS.join(" / ")})`);
   }
   return v;
+}
+
+// Wider than this, `cover` would crop away most of the image.
+const WIDE_THUMBNAIL = 2.5;
+
+// A local thumbnail's pixel size, and its fit unless `#+THUMBNAIL_FIT` set one.
+function sizeThumbnail(meta: Meta, src: string): void {
+  if (meta.thumbnail?.startsWith("/") !== true) {
+    return;
+  }
+  const size = imageSize(join(src, meta.thumbnail));
+  meta.thumbnailSize = size;
+  if (meta.thumbnailFit === null && size !== null) {
+    meta.thumbnailFit = size.width / size.height > WIDE_THUMBNAIL ? "width" : "cover";
+  }
+}
+
+// Link previews crop og:image to ~1.91:1 like `cover`, so a thumbnail the card
+// shows whole gets a padded copy at that ratio (`makeOgImage` in build.ts).
+export const OG_IMAGE_SIZE: Size = { width: 1200, height: 630 };
+
+export function paddedOgImageOf(m: Pick<Meta, "thumbnail" | "thumbnailFit">): string | null {
+  if (m.thumbnail?.startsWith("/") !== true || m.thumbnailFit === null || m.thumbnailFit === "cover") {
+    return null;
+  }
+  return m.thumbnail.replace(/\.[^./]+$/u, ".og.webp");
+}
+
+function ogImageOf(m: Meta): { url: string; size: Size | null } | null {
+  const padded = paddedOgImageOf(m);
+  if (padded !== null) {
+    return { url: padded, size: OG_IMAGE_SIZE };
+  }
+  return m.thumbnail === null ? null : { url: m.thumbnail, size: m.thumbnailSize };
 }
 
 function absUrl(v: string | null): string | null {
@@ -1108,7 +1143,7 @@ function headHtml(m: {
   title: string;
   description: string;
   url: string;
-  thumbnail: string | null;
+  image: { url: string; size: Size | null } | null;
   hasCode: boolean;
   hasMath: boolean;
   // site-relative hrefs of the real translations, this page's own included
@@ -1117,7 +1152,8 @@ function headHtml(m: {
   canonical?: string;
   redirect?: boolean;
 }): Raw {
-  const img = absUrl(m.thumbnail);
+  const img = absUrl(m.image?.url ?? null);
+  const imgSize = m.image?.size ?? null;
   const alts = (["en", "ja"] as const).flatMap((l) => {
     const href = m.alternates[l];
     return href === undefined ? [] : [{ l, url: absUrl(href) }];
@@ -1159,6 +1195,8 @@ function headHtml(m: {
       <meta property="og:site_name" content="Toybeam" />
       <meta property="og:locale" content={UI[m.ui].locale} />
       {img !== null && <meta property="og:image" content={img} />}
+      {imgSize !== null && <meta property="og:image:width" content={String(imgSize.width)} />}
+      {imgSize !== null && <meta property="og:image:height" content={String(imgSize.height)} />}
       <meta name="twitter:card" content={twitter} />
       <meta name="twitter:creator" content="@toyboot4e" />
       <meta name="twitter:site" content="@toyboot4e" />
@@ -1436,7 +1474,7 @@ export type Rendered = {
 export async function renderArticle(
   rel: string,
   text: string,
-  opts: { counterpart?: boolean } = {},
+  opts: { counterpart?: boolean; src?: string } = {},
 ): Promise<Rendered> {
   const kw = readKeywords(text);
   const lang = langOf(rel);
@@ -1479,6 +1517,9 @@ export async function renderArticle(
     draft: false,
     description: keyword(kw, "DESCRIPTION") ?? firstParagraphText(body),
   };
+  if (opts.src !== undefined) {
+    sizeThumbnail(meta, opts.src);
+  }
   const altHref = `/${outRelOf(counterpartOf(rel))}`;
   const head = (ui: Lang, url: string, extra: { canonical?: string; alternates: Partial<Record<Lang, string>> }): Raw =>
     headHtml({
@@ -1486,7 +1527,7 @@ export async function renderArticle(
       title: meta.titleText,
       description: meta.description,
       url: SITE_URL + url,
-      thumbnail: meta.thumbnail,
+      image: ogImageOf(meta),
       // hasMath gates `katex.min.css`. Catch BOTH math forms: `.katex` spans
       // already rendered by rehype-katex (org `$...$`, in the body or the title),
       // and raw `\(...\)` / `\[` / `\begin{}` delimiters the bake step renders
@@ -1608,7 +1649,7 @@ export function buildIndexHtml(metas: Meta[], diaryMetas: Meta[], allTags: strin
         title: "Toybeam",
         description: "Devlog of toyboot4e",
         url: SITE_URL + rootOf(ui).slice(1),
-        thumbnail: null,
+        image: null,
         hasCode: false,
         hasMath,
         alternates: { ja: rootOf("ja"), en: rootOf("en") },
@@ -1651,7 +1692,7 @@ export function buildTagHtml(
         title: `Toybeam (#${tag})`,
         description: "Devlog of toyboot4e",
         url: SITE_URL + tagHref(ui, tag).slice(1),
-        thumbnail: null,
+        image: null,
         hasCode: false,
         hasMath,
         alternates: altTag ? { ja: tagHref("ja", tag), en: tagHref("en", tag) } : {},

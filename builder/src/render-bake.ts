@@ -9,7 +9,6 @@ import { existsSync } from "node:fs";
 import { join, posix } from "node:path";
 import { parseHTML } from "linkedom";
 import { renderArticle, type Meta } from "./render.tsx";
-import { imageSize } from "./image-size.ts";
 import { bakeDocument, stamp } from "./bake.ts";
 import { destsOf, type Lang } from "./lang.ts";
 
@@ -47,29 +46,12 @@ function pinAssetUrls(root: Element, srcDir: string, src: string | undefined): v
   }
 }
 
-// Wider than this, `cover` would crop away most of the image.
-const WIDE_THUMBNAIL = 2.5;
-
-function sizeThumbnail(meta: Meta, src: string): void {
-  if (meta.thumbnail?.startsWith("/") !== true) {
-    return;
-  }
-  const size = imageSize(join(src, meta.thumbnail));
-  meta.thumbnailSize = size;
-  if (meta.thumbnailFit === null && size !== null) {
-    meta.thumbnailFit = size.width / size.height > WIDE_THUMBNAIL ? "width" : "cover";
-  }
-}
-
 export async function renderAndBake(
   rel: string,
   text: string,
   opts: { counterpart?: boolean; src?: string } = {},
 ): Promise<Baked> {
   const r = await renderArticle(rel, text, opts);
-  if (opts.src !== undefined) {
-    sizeThumbnail(r.meta, opts.src);
-  }
   const { document } = parseHTML(r.html);
   bakeDocument(document);
   // oxlint-disable-next-line typescript/no-base-to-string -- linkedom's toString() serialises the document (untyped)
