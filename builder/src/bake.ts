@@ -114,17 +114,13 @@ function codeOpts(code: HTMLElement): HlOpts {
   return opts;
 }
 
-// One <img> per theme; style.css hides the other, and `loading="lazy"` keeps the
-// hidden one from being fetched. null: not rendered yet.
+// null: not rendered yet.
 function mermaidHtml(source: string): string | null {
   const d = findDiagram(source);
-  if (d === null) {
-    return null;
-  }
-  const img = (theme: "light" | "dark"): string =>
-    `<img class="mermaid-${theme}" src="/img/mermaid/${d.files[theme]}" alt="${esc(d.alt)}" ` +
-    `width="${String(d.width)}" height="${String(d.height)}" loading="lazy" decoding="async">`;
-  return `<div class="mermaid">${img("light")}${img("dark")}</div>`;
+  return d === null
+    ? null
+    : `<div class="mermaid"><img src="/img/mermaid/${d.file}" alt="${esc(d.alt)}" ` +
+        `width="${String(d.width)}" height="${String(d.height)}" loading="lazy" decoding="async"></div>`;
 }
 
 function highlightCode(document: Document): void {

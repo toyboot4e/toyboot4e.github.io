@@ -520,16 +520,14 @@ test("mermaid: an unrendered diagram keeps its source and counts as unknown (fai
   expect(getStats().nUnknown).toBe(1);
 });
 
-test("mermaid: findDiagram needs both themes, sizes from the viewBox, prefers accTitle as alt", () => {
+test("mermaid: findDiagram sizes from the viewBox, prefers accTitle as alt", () => {
   const dir = mkdtempSync(join(tmpdir(), "mermaid-"));
   const source = "flowchart LR\n  accTitle: A to B\n  a --> b\n";
-  const light = mermaidFile(source, "light");
-  const dark = mermaidFile(source, "dark");
-  writeFileSync(join(dir, light), '<svg viewBox="4 4 99.5 20"></svg>');
+  const file = mermaidFile(source);
 
   expect(findDiagram(source, dir)).toBeNull();
 
-  writeFileSync(join(dir, dark), "<svg></svg>");
+  writeFileSync(join(dir, file), '<svg viewBox="4 4 99.5 20"></svg>');
 
-  expect(findDiagram(source, dir)).toStrictEqual({ files: { light, dark }, width: 100, height: 20, alt: "A to B" });
+  expect(findDiagram(source, dir)).toStrictEqual({ file, width: 100, height: 20, alt: "A to B" });
 });

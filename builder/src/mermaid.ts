@@ -6,34 +6,30 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-export const MERMAID_THEMES = ["light", "dark"] as const;
-export type MermaidTheme = (typeof MERMAID_THEMES)[number];
-
 // Repo-root-relative (builder/{src,dist}/ -> ../..), so it resolves regardless of cwd.
 export const MERMAID_DIR = join(import.meta.dirname, "..", "..", "src", "img", "mermaid");
 
-export const mermaidFile = (source: string, theme: MermaidTheme): string =>
-  `${createHash("sha256").update(source.trimEnd()).digest("hex").slice(0, 16)}.${theme}.svg`;
+export const mermaidFile = (source: string): string =>
+  `${createHash("sha256").update(source.trimEnd()).digest("hex").slice(0, 16)}.svg`;
 
-export type Diagram = { files: Record<MermaidTheme, string>; width: number; height: number; alt: string };
+export type Diagram = { file: string; width: number; height: number; alt: string };
 
 // Mermaid's own accessibility statements, else the source, which holds every label.
 const altOf = (source: string): string =>
   (/^\s*accDescr\s*:(.+)$/mu.exec(source)?.[1] ?? /^\s*accTitle\s*:(.+)$/mu.exec(source)?.[1] ?? source).trim();
 
-// null when either theme has not been rendered yet.
+// null when not rendered yet.
 export function findDiagram(source: string, dir = MERMAID_DIR): Diagram | null {
-  const files = { light: mermaidFile(source, "light"), dark: mermaidFile(source, "dark") };
+  const file = mermaidFile(source);
   let svg: string;
   try {
-    svg = readFileSync(join(dir, files.light), "utf8");
-    readFileSync(join(dir, files.dark));
+    svg = readFileSync(join(dir, file), "utf8");
   } catch {
     return null;
   }
   const [, width, height] = /\sviewBox="\S+ \S+ (\S+) (\S+)"/u.exec(svg) ?? [];
   if (width === undefined || height === undefined) {
-    throw new Error(`mermaid: no viewBox in ${files.light}`);
+    throw new Error(`mermaid: no viewBox in ${file}`);
   }
-  return { files, width: Math.ceil(Number(width)), height: Math.ceil(Number(height)), alt: altOf(source) };
+  return { file, width: Math.ceil(Number(width)), height: Math.ceil(Number(height)), alt: altOf(source) };
 }

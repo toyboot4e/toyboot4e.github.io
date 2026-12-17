@@ -14,14 +14,13 @@ import { unified } from "unified";
 import type { OrgNode } from "uniorg";
 import parse from "uniorg-parse";
 import { errorText } from "./guard.ts";
-import { MERMAID_DIR, MERMAID_THEMES, mermaidFile, type MermaidTheme } from "./mermaid.ts";
+import { MERMAID_DIR, mermaidFile } from "./mermaid.ts";
 
 const SRC_DIR = join(import.meta.dirname, "..", "..", "src");
 
 // SVG <text> labels: HTML ones sit in boxes sized for this machine's fonts and
 // get clipped wherever the reader's are wider.
 const CONFIG = { htmlLabels: false, flowchart: { htmlLabels: false }, fontFamily: "sans-serif" };
-const MMDC_THEME: Record<MermaidTheme, string> = { light: "default", dark: "dark" };
 
 const force = process.argv.slice(2).some((a) => a === "--force" || a === "-f");
 
@@ -53,8 +52,8 @@ async function collect(): Promise<Set<string>> {
   );
 }
 
-async function mmdc(source: string, theme: MermaidTheme, config: string): Promise<void> {
-  const args = ["-q", "-i", "-", "-o", join(MERMAID_DIR, mermaidFile(source, theme)), "-t", MMDC_THEME[theme]];
+async function mmdc(source: string, config: string): Promise<void> {
+  const args = ["-q", "-i", "-", "-o", join(MERMAID_DIR, mermaidFile(source)), "-t", "default"];
   if (puppeteerConfig !== undefined) {
     args.push("-p", puppeteerConfig);
   }
@@ -86,29 +85,27 @@ async function mmdc(source: string, theme: MermaidTheme, config: string): Promis
 const sources = [...(await collect())];
 await mkdir(MERMAID_DIR, { recursive: true });
 const existing = new Set(await readdir(MERMAID_DIR));
-const jobs = sources
-  .flatMap((source) => MERMAID_THEMES.map((theme) => ({ source, theme })))
-  .filter(({ source, theme }) => force || !existing.has(mermaidFile(source, theme)));
+const jobs = sources.filter((source) => force || !existing.has(mermaidFile(source)));
 
 let nFailed = 0;
 if (jobs.length > 0) {
   const tmp = await mkdtemp(join(tmpdir(), "mermaid-"));
   const config = join(tmp, "config.json");
   await writeFile(config, JSON.stringify(CONFIG));
-  for (const { source, theme } of jobs) {
+  for (const source of jobs) {
     try {
       // oxlint-disable-next-line eslint/no-await-in-loop -- each run boots a whole browser
-      await mmdc(source, theme, config);
+      await mmdc(source, config);
     } catch (error) {
       nFailed++;
-      console.warn(`  ! mermaid (${theme}): ${errorText(error)}\n${source}`);
+      console.warn(`  ! mermaid: ${errorText(error)}\n${source}`);
     }
   }
   await rm(tmp, { recursive: true });
 }
 
-const referenced = new Set(sources.flatMap((source) => MERMAID_THEMES.map((theme) => mermaidFile(source, theme))));
-const stale = [...existing].filter((f) => /^[0-9a-f]{16}\.(?:light|dark)\.svg$/u.test(f) && !referenced.has(f));
+const referenced = new Set(sources.map((source) => mermaidFile(source)));
+const stale = [...existing].filter((f) => /^[0-9a-f]{16}(?:\.(?:light|dark))?\.svg$/u.test(f) && !referenced.has(f));
 await Promise.all(stale.map(async (f) => rm(join(MERMAID_DIR, f))));
 
 console.log(

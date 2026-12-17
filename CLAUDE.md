@@ -52,7 +52,7 @@ This is a static site generator for a Japanese technical devlog. Content is auth
   runs this best-effort, so you rarely call it directly — but `--force` and the
   initial fetch when offline-building still need it. The hermetic nix/CI build
   only *reads* the cache (no network), so the cache must be committed.
-- `just mermaid` - Render `#+BEGIN_SRC mermaid` blocks to a light + dark SVG in
+- `just mermaid` - Render `#+BEGIN_SRC mermaid` blocks to an SVG (default theme) in
   `src/img/mermaid/`, named by a hash of the source (gitignored), with `mmdc` from
   `PATH` (mermaid-cli; uses the installed Chrome on macOS). Prunes unreferenced
   ones; `--force` re-renders all. `just build` (so nix/CI too, with the flake's
