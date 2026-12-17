@@ -16,6 +16,7 @@ import { join } from "node:path";
 import { isCard, type BakeStats, type Card } from "./bake-util.ts";
 import { errorText, parseJson, recordOf } from "./guard.ts";
 import { expandMathbb } from "./math-util.ts";
+import { findDiagram } from "./mermaid.ts";
 
 // Re-export the lightweight helpers so existing importers keep one entry point.
 export { SENTINEL, stamp, mergeStats, copyKatexAssets, type BakeStats } from "./bake-util.ts";
@@ -80,6 +81,9 @@ export function resetStats(): void {
   missingCards.clear();
 }
 
+const esc = (s: string): string =>
+  s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+
 // --- code highlighting -----------------------------------------------------
 // Each `<pre><code class="language-XX">` carries the raw source as text plus the
 // opt-in metadata render.tsx attached: `data-line-numbers`/`data-line-start`
@@ -110,6 +114,19 @@ function codeOpts(code: HTMLElement): HlOpts {
   return opts;
 }
 
+// One <img> per theme; style.css hides the other, and `loading="lazy"` keeps the
+// hidden one from being fetched. null: not rendered yet.
+function mermaidHtml(source: string): string | null {
+  const d = findDiagram(source);
+  if (d === null) {
+    return null;
+  }
+  const img = (theme: "light" | "dark"): string =>
+    `<img class="mermaid-${theme}" src="/img/mermaid/${d.files[theme]}" alt="${esc(d.alt)}" ` +
+    `width="${String(d.width)}" height="${String(d.height)}" loading="lazy" decoding="async">`;
+  return `<div class="mermaid">${img("light")}${img("dark")}</div>`;
+}
+
 function highlightCode(document: Document): void {
   for (const code of document.querySelectorAll<HTMLElement>("pre code[class*='language-']")) {
     const lc = (code.getAttribute("class") ?? "").split(/\s+/u).find((c) => c.startsWith("language-"));
@@ -119,6 +136,18 @@ function highlightCode(document: Document): void {
     }
     const lang = lc.slice("language-".length);
     let html: string | null = null;
+    if (lang === "mermaid") {
+      html = mermaidHtml(code.textContent);
+      if (html === null) {
+        nUnknown++;
+        unknownLangs.add("mermaid (not rendered, run `just mermaid`)");
+        warn("mermaid diagram not rendered (run `just mermaid`)");
+      } else {
+        nDom++;
+        swapPre(document, pre, html);
+      }
+      continue;
+    }
     try {
       // PLAIN languages go through the highlighter as `text` -- same framing, no colours.
       html = highlight(code.textContent, PLAIN.has(lang) ? "text" : lang, codeOpts(code));
@@ -217,9 +246,6 @@ try {
 } catch {
   /* no cache yet -- every card will degrade (and fail strict) */
 }
-
-const esc = (s: string): string =>
-  s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
 function addClass(el: Element, cls: string): void {
   const cur = (el.getAttribute("class") ?? "").split(/\s+/u).filter(Boolean);

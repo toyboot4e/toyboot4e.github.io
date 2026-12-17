@@ -29,6 +29,9 @@ ltximg
 # CSS modules (builder/src/styles/*.module.css): scoped CSS shipped here
 /src/style/components.min.css
 
+# rendered mermaid diagrams (`just mermaid`)
+/src/img/mermaid
+
 # warm watch daemon singleton pid file
 .watch.pid
 

@@ -18,6 +18,7 @@ help:
 # via the Vite builder (`builder/`). BUILD_PROF=1 prints phase timings.
 build *args:
     -cd builder && bun run linkcards
+    -cd builder && bun run mermaid
     # Bundle the build to dist/ only when a source is newer than it (else reuse the
     # bundle), then run the plain JS under bun -- no per-process vite-node boot.
     cd builder && if [ ! -f dist/main.js ] || [ -n "$(find src config-shared.ts vite.build.config.ts vite.config.ts -newer dist/main.js 2>/dev/null)" ]; then bun run bundle; fi
@@ -65,6 +66,10 @@ linkcards *args:
 
 [private]
 alias lc := linkcards
+
+# render `#+BEGIN_SRC mermaid` blocks into `src/img/mermaid/*.svg` (-f re-renders all; needs `mmdc`)
+mermaid *args:
+    cd builder && bun run mermaid {{args}}
 
 # build CSS modules (-> components.min.css) + minify CSS + bundle/minify TS in
 # `src/style/` into `*.min.{css,js}` (also run by `build`)

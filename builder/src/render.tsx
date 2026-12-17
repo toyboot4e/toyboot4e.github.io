@@ -665,7 +665,9 @@ function makeHandlers(st: RenderState): Handlers {
       }
       const pre = this.h(org, "pre", {}, [this.h(org, "code", attrs, [textNode(outLines.join("\n"))])]);
       const cap = captionOf(org.affiliated);
-      return cap === null ? pre : captionedFigure(this, st, org, [pre], "listing", captionHast(this, cap));
+      return cap === null
+        ? pre
+        : captionedFigure(this, st, org, [pre], lang === "mermaid" ? "figure" : "listing", captionHast(this, cap));
     },
     link(org): Element | null {
       const { rawLink } = org;

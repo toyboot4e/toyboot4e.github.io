@@ -454,6 +454,30 @@ figure > video {
   margin-inline: auto;
 }
 
+/* `#+BEGIN_SRC mermaid`: one SVG per theme. Undo simple.css's dark-mode image
+   dimming, since the dark SVG is already drawn for a dark page. */
+.mermaid {
+  text-align: center;
+}
+.mermaid img {
+  opacity: 1;
+}
+.mermaid-dark,
+html[data-theme="dark"] .mermaid-light {
+  display: none;
+}
+html[data-theme="dark"] .mermaid-dark {
+  display: inline;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .mermaid-light {
+    display: none;
+  }
+  html:not([data-theme="light"]) .mermaid-dark {
+    display: inline;
+  }
+}
+
 div.WARNING {
   border-left: 2px solid #d75f5f;
   padding-top: 1px;

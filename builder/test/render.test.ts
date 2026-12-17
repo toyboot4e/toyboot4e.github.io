@@ -15,6 +15,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseHTML } from "linkedom";
 import { renderAndBake } from "../src/render-bake.ts";
+import { getStats, resetStats } from "../src/bake.ts";
+import { findDiagram, mermaidFile } from "../src/mermaid.ts";
 import { buildIndexHtml, buildTagHtml, renderArticle, type Meta } from "../src/render.tsx";
 import toc from "../src/styles/toc.module.css";
 import card from "../src/styles/article-card.module.css";
@@ -507,4 +509,27 @@ test("lang: only the English root index redirects Japanese browsers to /ja/", ()
 
   expect(ja).not.toContain("location.replace");
   expect(ja).toContain('<a href="/index.html" hreflang="en" lang="en"');
+});
+
+test("mermaid: an unrendered diagram keeps its source and counts as unknown (fails strict)", async () => {
+  resetStats();
+  const out = await bake("m.ja.org", "#+BEGIN_SRC mermaid\nflowchart LR\n  never --> rendered\n#+END_SRC\n");
+
+  expect(out).toContain("never --&gt; rendered");
+  expect(out).not.toContain('<div class="mermaid">');
+  expect(getStats().nUnknown).toBe(1);
+});
+
+test("mermaid: findDiagram needs both themes, sizes from the viewBox, prefers accTitle as alt", () => {
+  const dir = mkdtempSync(join(tmpdir(), "mermaid-"));
+  const source = "flowchart LR\n  accTitle: A to B\n  a --> b\n";
+  const light = mermaidFile(source, "light");
+  const dark = mermaidFile(source, "dark");
+  writeFileSync(join(dir, light), '<svg viewBox="4 4 99.5 20"></svg>');
+
+  expect(findDiagram(source, dir)).toBeNull();
+
+  writeFileSync(join(dir, dark), "<svg></svg>");
+
+  expect(findDiagram(source, dir)).toStrictEqual({ files: { light, dark }, width: 100, height: 20, alt: "A to B" });
 });

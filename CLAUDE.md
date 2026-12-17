@@ -52,6 +52,11 @@ This is a static site generator for a Japanese technical devlog. Content is auth
   runs this best-effort, so you rarely call it directly — but `--force` and the
   initial fetch when offline-building still need it. The hermetic nix/CI build
   only *reads* the cache (no network), so the cache must be committed.
+- `just mermaid` - Render `#+BEGIN_SRC mermaid` blocks to a light + dark SVG in
+  `src/img/mermaid/`, named by a hash of the source (gitignored), with `mmdc` from
+  `PATH` (mermaid-cli; uses the installed Chrome on macOS). Prunes unreferenced
+  ones; `--force` re-renders all. `just build` runs it best-effort; `just watch`
+  doesn't, so run it and re-save the article. A missing diagram shows its source and fails `--strict`.
 
 ### Accessibility
 - `just a11y` - **The a11y gate.** axe-core over every built page in *both*
@@ -119,6 +124,7 @@ uncached cards.
 - `builder/src/html.ts` - tiny JSX-to-string runtime (`h`/`Fragment`/`raw`)
 - `builder/test/` - vitest goldens (`golden/`) + fixtures (`fixtures/`)
 - `builder/src/fetch-linkcards.ts` - Bun OGP scraper (offline) -> `linkcard-cache.json`
+- `builder/src/render-mermaid.ts` - `mmdc` runner -> `src/img/mermaid/*.svg`; `mermaid.ts` - file lookup for the bake
 - `linkcard-cache.json` - Committed OGP metadata for `[[card:URL]]` links
 - `src/` - Source Org files (articles and pages); `src/style/` - global CSS + browser TS
 - `src/tags/` - Auto-generated tag pages
