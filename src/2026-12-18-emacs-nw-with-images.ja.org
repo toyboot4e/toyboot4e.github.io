@@ -23,19 +23,19 @@ Qiita [[https://qiita.com/advent-calendar/2026/emacs][Emacs Advent Calendar 2026
   - 動画、ループアニメーション画像は最初のフレームのみの表示で良しとする
     - 必要なら GUI で開けば良いため
     - 動画であることは示してほしい
-- $LaTeX$ も画像表示してほしい
+- $\LaTeX$ も画像表示してほしい
   - Inline 表示にも対応してほしい
   - 正しい DPI で表示してほしい
   - 文字の位置をターミナルのデフォルトフォントに合わせてほしい
-  - バッファを開いた後に入力した $LaTeX$ もインラインで表示してほしい
+  - バッファを開いた後に入力した $\LaTeX$ もインラインで表示してほしい
 - Mermaid も画像表示してほしい
-- 共通 (画像、 $LaTeX$, Mermaid)
+- 共通 (画像、 $\LaTeX$, Mermaid)
   - =tmux= にも対応してほしい
   - 高速で表示してほしい
   - バッファを開いた後に入力したテキストも画像化してほしい
   - カーソルが上にある時はテキストとして表示してほしい
      - 画像: [[https://github.com/awth13/org-appear][=org-appear=]]
-     - $LaTeX$: [[https://github.com/io12/org-fragtog][=org-frogtog=]]
+     - $\LaTeX$: [[https://github.com/io12/org-fragtog][=org-frogtog=]]
      - Mermaid: なし (専用の =mermaid-mode= を作ってくれました……)
   - スクロール時にカーソルが乗った場合は画像表示を維持してほしい
   - [[https://github.com/jcfk/org-sliced-images][=org-sliced-images=]] に対応してほしい
