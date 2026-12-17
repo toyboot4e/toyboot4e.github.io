@@ -5,7 +5,7 @@
 
 * 背景
 
-Qiita [[http://localhost:8080/ja/2026-12-15-emacs-config-updates.html][Emacs Advent Calendar 2026]] 15 日目の記事です。
+Qiita [[https://qiita.com/advent-calendar/2026/emacs][Emacs Advent Calendar 2026]] 18 日目の記事です。
 
 [[https://github.com/emacsmirror/nerd-icons][=nerd-icons=]] の登場で華やかになった Emacs (=emacs -nw=) ですが、画像表示で遅れを取っていました。 [[https://github.com/cashmeredev/kitty-graphics.el][=kitty-graphics.el=]] は =tmux= の上だと全然動きませんし、ブラウザを正本として参照するしか無い状態です。
 
