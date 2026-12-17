@@ -1,0 +1,95 @@
+#+TITLE: Emacs はターミナルで画像表示できます
+#+DATE: <2026-12-18 Fri>
+#+FILETAGS: :emacs:
+#+THUMBNAIL: ./img/2026-12-18-thumbnail.webp
+
+* 背景
+
+Qiita [[http://localhost:8080/ja/2026-12-15-emacs-config-updates.html][[Emacs Advent Calendar 2026]] 15 日目の記事です。
+
+[[https://github.com/emacsmirror/nerd-icons][=nerd-icons=]] の登場で華やかになった Emacs (=emacs -nw=) ですが、画像表示で遅れを取っていました。 [[https://github.com/cashmeredev/kitty-graphics.el][=kitty-graphics.el=]] は =tmux= の上だと全然動きませんし、ブラウザを製本として我慢するしか無い状態です。
+
+それも昨日までのこととなったので、サクッと紹介します！
+
+* 画像表示
+
+** 主な要望
+
+以下に主な要望をリストしました。とても実装しようとは思えない難題だということだけ感じ取ってください！
+
+- 画像表示に対応してほしい
+  - すなわち、 =org-link-preview= に対応してほしい
+  - =#+ATTR_HTML= (サイズ指定) に対応してほしい
+  - 動画、ループアニメーション画像は最初のフレームのみの表示で良しとする
+    - 必要なら GUI で開けば良いため
+    - 動画であることは示してほしい
+- $LaTeX$ も画像表示してほしい
+  - Inline 表示にも対応してほしい
+  - 正しい DPI で表示してほしい
+  - 文字の位置をターミナルのデフォルトフォントに合わせてほしい
+  - バッファを開いた後に入力した $LaTeX$ もインラインで表示してほしい
+- Mermaid も画像表示してほしい
+- 共通 (画像、 $LaTeX$, Mermaid)
+  - =tmux= にも対応してほしい
+  - 高速で表示してほしい
+  - バッファを開いた後に入力したテキストも画像化してほしい
+  - カーソルが上にある時はテキストとして表示してほしい
+     - 画像: [[https://github.com/awth13/org-appear][=org-appear=]]
+     - $LaTeX$: [[https://github.com/io12/org-fragtog][=org-frogtog=]]
+     - Mermaid: なし (専用の =mermaid-mode= を作ってくれました……)
+  - スクロール時にカーソルが乗った場合は画像表示を維持してほしい
+  - [[https://github.com/jcfk/org-sliced-images][=org-sliced-images=]] に対応してほしい
+    - すなわち、画像を論理行ではなく表示行単位でスクロールしたい
+    - スクロール時もカーソルの visual 行を保持してほしい
+    - 画像は line wrap しないように自動で縮小して表示してほしい
+
+** パッチ
+
+=advice= では限界があるため、 Emacs パッケージにパッチを適用できる環境にしています。 =nix build= 時に適用されます。それぞれのパッケージを fork しても良いと思います。
+
+** サンプル
+
+以下のサンプルですが、次の通り Emacs (=emacs -nw=) で表示します。
+
+#+BEGIN_DETAILS サンプル (録画用)
+
+webp
+
+[[./img/2026-06-22-disco-ball.webp]]
+
+GIF (animated)
+
+[[./img/2022-12-gfx-imguika_chan.gif]]
+
+mp4
+
+[[./img/2026-12-05-ai-notification.mp4]]
+
+Mermaid on =emacs -nw=!
+
+#+BEGIN_SRC mermaid
+flowchart LR
+  org[Org バッファ] --> kind{種類}
+  kind -->|画像リンク| png[PNG]
+  kind -->|LaTeX| tex[LaTeX → PNG]
+  kind -->|Mermaid| mmd[mmdc → PNG]
+  png --> emacs[emacs -nw]
+  tex --> emacs
+  mmd --> emacs
+  emacs --> tmux[tmux]
+  tmux --> term[ターミナル]
+#+END_SRC
+
+#+END_DETAILS
+
+[[./img/2026-12-18-emacs-nw-with-images.mov]]
+
+いたって普通に表示していますね。操作性も期待通りですよ！　AI ありがとう……
+
+* まとめ
+
+ついに Emacs (=emacs -nw=) で画像表示ができるようになりました。 *逆に GUI だと表示が崩れている* のですが、直したくなったときに直します。 Upstream はこうした対応に四六時中追われるでしょうから、重い腰を上げようとはしないでしょう……。
+
+おそらく Neovim 等でも当たり前のように画像表示できるようになったのではないでしょうか。いいですね。こうなると、添付画像が増えがちな GitHub issue も Emacs から編集するべきということになります。
+
+Emacs で GitHub ができるとストレスフリーになりますね。やはり編集とプレビューを行き来する現在の UI では GitHub を続けられない。また明日も AI 相手にゴネゴネしているかもしれません。

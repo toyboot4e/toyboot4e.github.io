@@ -7,7 +7,7 @@
 
 Qiita [[https://qiita.com/advent-calendar/2026/emacs][Emacs Advent Calendar 2026]] 15 日目の記事です。
 
-2026 年の Emacs の設定を振り返ります。 [[*Magit の高速化]] まで飛んでも OK です。
+2026 年の Emacs の高速化の設定を振り返ります。 [[*Magit の高速化]] まで飛んでも OK です。
 
 ** =nix run=
 
