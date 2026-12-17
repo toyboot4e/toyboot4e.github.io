@@ -7,7 +7,7 @@
 
 Qiita [[https://qiita.com/advent-calendar/2026/emacs][Emacs Advent Calendar 2026]] 18 日目の記事です。
 
-[[https://github.com/emacsmirror/nerd-icons][=nerd-icons=]] の登場で華やかになった Emacs (=emacs -nw=) ですが、画像表示で遅れを取っていました。 [[https://github.com/cashmeredev/kitty-graphics.el][=kitty-graphics.el=]] は =tmux= の上だと全然動きませんし、ブラウザを正本として参照するしかありません。
+[[https://github.com/rainstormstudio/nerd-icons.el][=nerd-icons=]] の登場で華やかになった Emacs (=emacs -nw=) ですが、画像表示で遅れを取っていました。 [[https://github.com/cashmeredev/kitty-graphics.el][=kitty-graphics.el=]] は =tmux= の上だと全然動きませんし、ブラウザを正本として参照するしかありません。
 
 それも昨日までのこととなったので、サクッと紹介します！
 
