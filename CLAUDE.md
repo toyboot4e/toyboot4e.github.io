@@ -55,8 +55,9 @@ This is a static site generator for a Japanese technical devlog. Content is auth
 - `just mermaid` - Render `#+BEGIN_SRC mermaid` blocks to a light + dark SVG in
   `src/img/mermaid/`, named by a hash of the source (gitignored), with `mmdc` from
   `PATH` (mermaid-cli; uses the installed Chrome on macOS). Prunes unreferenced
-  ones; `--force` re-renders all. `just build` runs it best-effort; `just watch`
-  doesn't, so run it and re-save the article. A missing diagram shows its source and fails `--strict`.
+  ones; `--force` re-renders all. `just build` (so nix/CI too, with the flake's
+  `mmdc`, Chromium and fonts) runs it best-effort; `just watch` doesn't, so run it
+  and re-save the article. A missing diagram shows its source and fails `--strict`.
 
 ### Accessibility
 - `just a11y` - **The a11y gate.** axe-core over every built page in *both*

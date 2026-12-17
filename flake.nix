@@ -58,7 +58,8 @@
       # the hermetic package build (runtimeInputs) and the devShell, so the two
       # can't drift. The build is a Vite project (builder/) bundled by `vite build`
       # and run under bun, so no separate node is needed; no Emacs. ffmpeg
-      # extracts each video's poster.
+      # extracts each video's poster. mermaid-cli renders the mermaid blocks; it
+      # brings Chromium on Linux and uses the installed Chrome on macOS.
       buildToolsFor =
         pkgs:
         with pkgs;
@@ -66,6 +67,7 @@
           bun
           ffmpeg-headless
           just
+          mermaid-cli
         ];
 
       buildCommandFor =
@@ -139,6 +141,17 @@
           nativeBuildInputs = [
             (buildCommandFor pkgs)
           ];
+          # Chromium can't nest its own sandbox in nix's.
+          MERMAID_PUPPETEER_CONFIG = pkgs.writeText "puppeteer.json" (
+            builtins.toJSON { args = [ "--no-sandbox" ]; }
+          );
+          # The nix sandbox has no fonts, and mermaid sizes its boxes by measuring text.
+          FONTCONFIG_FILE = pkgs.makeFontsConf {
+            fontDirectories = [
+              pkgs.dejavu_fonts
+              pkgs.noto-fonts-cjk-sans
+            ];
+          };
           buildPhase = ''
             export HOME="$(mktemp -d)"
             build-command

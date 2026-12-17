@@ -32,6 +32,9 @@ if (env["PUPPETEER_EXECUTABLE_PATH"] === undefined && existsSync(MAC_CHROME)) {
   env["PUPPETEER_EXECUTABLE_PATH"] = MAC_CHROME;
 }
 
+// Puppeteer launch options; the nix build passes `--no-sandbox` this way.
+const puppeteerConfig = env["MERMAID_PUPPETEER_CONFIG"];
+
 function mermaidSources(node: OrgNode): string[] {
   if (node.type === "src-block") {
     return node.language === "mermaid" ? [node.value] : [];
@@ -52,6 +55,9 @@ async function collect(): Promise<Set<string>> {
 
 async function mmdc(source: string, theme: MermaidTheme, config: string): Promise<void> {
   const args = ["-q", "-i", "-", "-o", join(MERMAID_DIR, mermaidFile(source, theme)), "-t", MMDC_THEME[theme]];
+  if (puppeteerConfig !== undefined) {
+    args.push("-p", puppeteerConfig);
+  }
   const child = spawn("mmdc", [...args, "-c", config, "-b", "transparent", "--no-font-embed"], {
     env,
     stdio: ["pipe", "ignore", "pipe"],
