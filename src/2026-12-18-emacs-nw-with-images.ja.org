@@ -5,9 +5,9 @@
 
 * 背景
 
-Qiita [[http://localhost:8080/ja/2026-12-15-emacs-config-updates.html][[Emacs Advent Calendar 2026]] 15 日目の記事です。
+Qiita [[http://localhost:8080/ja/2026-12-15-emacs-config-updates.html][Emacs Advent Calendar 2026]] 15 日目の記事です。
 
-[[https://github.com/emacsmirror/nerd-icons][=nerd-icons=]] の登場で華やかになった Emacs (=emacs -nw=) ですが、画像表示で遅れを取っていました。 [[https://github.com/cashmeredev/kitty-graphics.el][=kitty-graphics.el=]] は =tmux= の上だと全然動きませんし、ブラウザを製本として我慢するしか無い状態です。
+[[https://github.com/emacsmirror/nerd-icons][=nerd-icons=]] の登場で華やかになった Emacs (=emacs -nw=) ですが、画像表示で遅れを取っていました。 [[https://github.com/cashmeredev/kitty-graphics.el][=kitty-graphics.el=]] は =tmux= の上だと全然動きませんし、ブラウザを正本として参照するしか無い状態です。
 
 それも昨日までのこととなったので、サクッと紹介します！
 
@@ -15,7 +15,7 @@ Qiita [[http://localhost:8080/ja/2026-12-15-emacs-config-updates.html][[Emacs Ad
 
 ** 主な要望
 
-以下に主な要望をリストしました。とても実装しようとは思えない難題だということだけ感じ取ってください！
+以下に主な要望をリストしました。とても実装しようとは思えない難題だということだけ感じ取ってください:
 
 - 画像表示に対応してほしい
   - すなわち、 =org-link-preview= に対応してほしい
@@ -88,8 +88,8 @@ flowchart LR
 
 * まとめ
 
-ついに Emacs (=emacs -nw=) で画像表示ができるようになりました。 *逆に GUI だと表示が崩れている* のですが、直したくなったときに直します。 Upstream はこうした対応に四六時中追われるでしょうから、重い腰を上げようとはしないでしょう……。
+ついに Emacs (=emacs -nw=) で画像表示ができるようになりました。 *逆に GUI だと表示が崩れている* のですが、直したくなったときに直します。 Upstream はこうした対応に四六時中追われまから、重い腰を上げようとはしないでしょう……。
 
 おそらく Neovim 等でも当たり前のように画像表示できるようになったのではないでしょうか。いいですね。こうなると、添付画像が増えがちな GitHub issue も Emacs から編集するべきということになります。
 
-Emacs で GitHub ができるとストレスフリーになりますね。やはり編集とプレビューを行き来する現在の UI では GitHub を続けられない。また明日も AI 相手にゴネゴネしているかもしれません。
+Emacs で GitHub ができるとストレスフリーになれます。編集とプレビューを行き来する現在の UI には耐えられない！　また明日も AI 相手にゴネゴネしているかもしれません。
