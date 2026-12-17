@@ -181,7 +181,7 @@ Magit のコミットグラフを =lazygit= 風にしてもらいました。僕
 
 #+CAPTION: Ghost text を表示
 #+ATTR_HTML: :width 176px
-[[img/2026-12-15-multi-insert-ghost-text.webp]]
+[[./img/2026-12-15-multi-insert-ghost-text.webp]]
 
 #+BEGIN_QUOTE
 以前 Emacs 勉強会でこの話題を LT にしたのですが、誰にも伝わっていなくてオワリ \(^_^)/ でした。その節はすみません。
