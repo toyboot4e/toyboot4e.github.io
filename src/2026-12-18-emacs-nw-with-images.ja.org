@@ -37,10 +37,10 @@ Qiita [[https://qiita.com/advent-calendar/2026/emacs][Emacs Advent Calendar 2026
      - 画像: [[https://github.com/awth13/org-appear][=org-appear=]]
      - $\LaTeX$: [[https://github.com/io12/org-fragtog][=org-frogtog=]]
      - Mermaid: なし (専用の =mermaid-mode= を作ってくれました……)
-  - スクロール時にカーソルが乗った場合は画像表示を維持してほしい
   - [[https://github.com/jcfk/org-sliced-images][=org-sliced-images=]] に対応してほしい
     - すなわち、画像を論理行ではなく表示行単位でスクロールしたい
     - スクロール時もカーソルの visual 行を保持してほしい
+    - スクロール時にカーソルが乗った場合は画像表示を維持してほしい
     - 画像は line wrap しないように自動で縮小して表示してほしい
 
 ** パッチ
