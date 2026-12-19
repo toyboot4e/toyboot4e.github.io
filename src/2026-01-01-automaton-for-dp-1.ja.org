@@ -2,6 +2,10 @@
 #+DATE: <2026-01-01 Thu>
 #+FILETAGS: :atcoder:haskell:
 
+#+BEGIN_QUOTE
+この記事は書き直さないとダメかも〜
+#+END_QUOTE
+
 * 背景
 
 AtCoder では、動的計画法の一種として『桁 DP』と呼ばれるジャンルの問題があります。桁 DP には明確な攻略法が存在し、オートマトンを使えば良いとされています:
