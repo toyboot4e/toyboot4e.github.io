@@ -67,6 +67,10 @@ linkcards *args:
 [private]
 alias lc := linkcards
 
+# report dead external links in src/**/*.org (network; not part of build/CI). files limit it, -v lists refused links, -f ignores the cache
+linkcheck *args:
+    cd builder && bun run linkcheck {{args}}
+
 # render `#+BEGIN_SRC mermaid` blocks into `src/img/mermaid/*.svg` (-f re-renders all; needs `mmdc`)
 mermaid *args:
     cd builder && bun run mermaid {{args}}

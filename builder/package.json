@@ -9,6 +9,7 @@
     "assets": "ASSETS_CLI=1 bun src/assets.ts",
     "linkcards": "bun src/fetch-linkcards.ts",
     "mermaid": "bun src/render-mermaid.ts",
+    "linkcheck": "bun src/check-links.ts",
     "watch": "vite-node src/watch.ts",
     "test": "vitest run",
     "test:update": "UPDATE_GOLDEN=1 vitest run",
