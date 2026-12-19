@@ -1,4 +1,5 @@
 amends "package://github.com/jdx/hk/releases/download/v2.16.0/hk@2.16.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.16.0/hk@2.16.0#/Builtins.pkl"
 
 local checks = new Mapping<String, Step> {
     ["css-types"] {
@@ -22,6 +23,11 @@ local checks = new Mapping<String, Step> {
 }
 
 hooks {
+    ["commit-msg"] {
+        steps {
+            ["conventional-commit"] = Builtins.check_conventional_commit
+        }
+    }
     ["pre-commit"] {
         fix = false
         stash = "git"
