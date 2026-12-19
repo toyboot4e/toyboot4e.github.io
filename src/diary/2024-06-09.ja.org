@@ -128,7 +128,7 @@ vector に関しては =U.(!)= に =HasCallStack= が付いていない問題を
 
 実行時エラーの際に、常にスタックトレースを表示するようなデバッグビルドを探しています。たとえば =stack= で =--trace= 引数を使うと……何も起きません。気長に調べます。
 
-- [[https://docs.haskellstack.org/en/stable/debugging/][Debugging - The Haskell Tool Stack]]
+- [[https://docs.haskellstack.org/en/stable/topics/debugging/][Debugging - The Haskell Tool Stack]]
 - [[https://wiki.haskell.org/Debugging][Debugging - HaskellWiki]]
 - [[https://downloads.haskell.org/ghc/latest/docs/users_guide/ghci.html#the-ghci-debugger][3.5. The GHCi Debugger]] (公式ドキュメント)
 - [[https://github.com/phoityne/hdx4emacs][https://github.com/phoityne/hdx4emacs]] (dap-mode の設定)

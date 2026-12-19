@@ -108,7 +108,7 @@ $ cabal run e-exe
 
 何も読んでいない。
 
-ラムダノートの [[https://www.lambdanote.com/collections/proper-erlang-elixir][実践プロパティベーステスト ― PropErとErlang/Elixirではじめよう]] が話題だ。 [[https://shop.ohmsha.co.jp/shopdetail/000000001926/][すごい Haskell]] も [[https://www.shoeisha.co.jp/book/detail/9784798169163][実践TLA+]] も流行ったけれど、実際に読んだのは何人くらいだろう。
+ラムダノートの [[https://www.lambdanote.com/collections/proper-erlang-elixir][実践プロパティベーステスト ― PropErとErlang/Elixirではじめよう]] が話題だ。 [[https://www.ohmsha.co.jp/book/9784274068850/][すごい Haskell]] も [[https://www.shoeisha.co.jp/book/detail/9784798169163][実践TLA+]] も流行ったけれど、実際に読んだのは何人くらいだろう。
 
 短いなー人生。
 

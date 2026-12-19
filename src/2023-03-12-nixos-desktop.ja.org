@@ -93,7 +93,7 @@ DE に欠点があるとすれば、カスタマイズが難しくなること�
   - ウィンドウの枠を非表示に変更
   - 一部のアプリを常に floating に変更
 
-- [[https://github.com/vivien/i3blocks][i3blocks]], [[https://github.com/vivien/i3blocks-contribo][i3blocks-contrib]]
+- [[https://github.com/vivien/i3blocks][i3blocks]], [[https://github.com/vivien/i3blocks-contrib][i3blocks-contrib]]
   画面上部のステータスバーを作ります。
 
 - [[https://github.com/davatorium/rofi][rofi]]

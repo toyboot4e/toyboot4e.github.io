@@ -46,7 +46,7 @@ kat
 
 速記の実装は Plover というソフトウェアです:
 
-- [[https://www.openstenoproject.org/plover/][Plover (公式サイト)]]
+- [[https://opensteno.org/plover/][Plover (公式サイト)]]
 - [[https://plover.readthedocs.io/en/latest/][Plover (開発者用ドキュメント)]]
 
 Nix 環境では、 nixpkgs 上の =plover= の実行に失敗しました。 [[https://github.com/dnaq/plover-flake][plover-flake]] の方からインストールすると導入に成功しました。

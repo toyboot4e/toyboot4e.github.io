@@ -32,7 +32,7 @@ Steno ができる日本人プログラマは、インターネットですら�
 
 ** Plover
 
-[[https://www.openstenoproject.org/plover/][Plover]] は _stenography_ の実装で、特定のキーボードを steno キーボードとして扱えるようになります。 Uni V4 を steno としつつ、 Dilemma V2 は従来通りに入力できる環境が作れました。
+[[https://opensteno.org/plover/][Plover]] は _stenography_ の実装で、特定のキーボードを steno キーボードとして扱えるようになります。 Uni V4 を steno としつつ、 Dilemma V2 は従来通りに入力できる環境が作れました。
 
 #+BEGIN_QUOTE
 Uni 本体に steno 機能を埋め込むこともできるようです。

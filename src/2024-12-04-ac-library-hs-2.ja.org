@@ -74,8 +74,8 @@ ST.insert seg 0 $ Sum 77
 ** API について
 
 - 配列・ストリームは =vector= です。
-- [[https://toyboot4e.github.io/ac-library-hs/AtCoder-SegTree.html][SegTree]] は =Monoid= ベースです。
-- [[https://toyboot4e.github.io/ac-library-hs/AtCoder-LazySegTree.html][LazySegTree]] は =Monoid= と [[https://toyboot4e.github.io/ac-library-hs/AtCoder-LazySegTree.html#t:SegAct][SegAct]] ベースです。
+- [[https://hackage.haskell.org/package/ac-library-hs/docs/AtCoder-SegTree.html][SegTree]] は =Monoid= ベースです。
+- [[https://hackage.haskell.org/package/ac-library-hs/docs/AtCoder-LazySegTree.html][LazySegTree]] は =Monoid= と [[https://hackage.haskell.org/package/ac-library-hs/docs/AtCoder-LazySegTree.html#t:SegAct][SegAct]] ベースです。
   いかがでしょうか。
 - =SegTree=, =LazySegTree= の =get= / =set= は =vector= にならって =read= / =write= にしました。
 - コンストラクタのオーバーロードは =new= と =build= のように関数が分かれました。

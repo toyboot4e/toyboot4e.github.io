@@ -114,7 +114,7 @@ README の内容を =leaf= 式に起こすとこんな感じです (※ 正確�
 
 *** =flycheck-phpstan= + =flycheck-inline-mode=
 
-[[https://phpstan.org/][PHPStan]] が PHP の静的解析ツールのように見えます。 [[https://github.com/emacs-php/flycheck-phpstan.el][emacs-php/flycheck-phpstan.el]] を導入します:
+[[https://phpstan.org/][PHPStan]] が PHP の静的解析ツールのように見えます。 [[https://github.com/emacs-php/phpstan.el][emacs-php/phpstan.el]] (=flycheck-phpstan.el=) を導入します:
 
 #+BEGIN_SRC elisp
 (leaf flycheck-phpstan

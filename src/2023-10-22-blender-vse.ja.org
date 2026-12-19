@@ -134,7 +134,7 @@ virtualisation = {
 
 先駆者がいました！　助かりました。 [[https://qiita.com/SaitoTsutomu/items/b2ff4b45ffe578ec23a4][BlenderでVOICEVOXの音声をPythonで追加 - Qiita]]
 
-ターミナルから Blender を起動します。 Shift + F11 でスクリプトエディタを開き、 Python API ([[https://docs.blender.org/api/current/bpy.types.SequenceEditor.html][Sequence Editor]], [[https://docs.blender.org/api/current/bpy.types.Sequence.html][Sequence]]) を参考にスクリプトを書きます。
+ターミナルから Blender を起動します。 Shift + F11 でスクリプトエディタを開き、 Python API ([[https://docs.blender.org/api/current/bpy.types.SequenceEditor.html][Sequence Editor]], [[https://docs.blender.org/api/4.0/bpy.types.Sequence.html][Sequence]]) を参考にスクリプトを書きます。
 
 #+BEGIN_SRC python
 import bpy

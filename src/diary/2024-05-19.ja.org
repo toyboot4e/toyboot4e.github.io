@@ -119,7 +119,7 @@ AI で典型問題が解ける点が徐々に物議を醸しています。自�
 前回の日記で FFT の概要と計算方法を理解しました。今回は NTT (数論変換) と convolution (合成積) の概要を学び、 Haskell で実装します。
 
 #+BEGIN_QUOTE
-FFT が載っている CS の本として、 [[https://www.kindaikagaku.co.jp/book_list/detail/9784764906488][Introduction to Algortihms]] や [[https://www.cambridge.org/core/books/modern-computer-algebra/DB3563D4013401734851CF683D2F03F0][Modern Computer Algebra]] があるようです。そっちを読めば良かったかも。
+FFT が載っている CS の本として、 [[https://www.kindaikagaku.co.jp/book_list/detail/9784764906488/][Introduction to Algortihms]] や [[https://www.cambridge.org/core/books/modern-computer-algebra/DB3563D4013401734851CF683D2F03F0][Modern Computer Algebra]] があるようです。そっちを読めば良かったかも。
 #+END_QUOTE
 
 ※ 今回も自分専用のノートです。
