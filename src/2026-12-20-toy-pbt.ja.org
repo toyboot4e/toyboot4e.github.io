@@ -1,5 +1,5 @@
 #+TITLE: Toy PBT
-#+DATE: <2026-12-18 Fri>
+#+DATE: <2026-12-20 Sun>
 #+FILETAGS: :haskell:
 
 * 背景
