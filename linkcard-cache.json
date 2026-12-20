@@ -1,4 +1,37 @@
 {
+  "https://github.com/nick8325/quickcheck/blob/3d8fe8686024760006ca1ca656cbdd82cd71f11e/src/Test/QuickCheck/Arbitrary.hs#L694-L696": {
+    "kind": "github-code",
+    "owner": "nick8325",
+    "repo": "quickcheck",
+    "refLabel": "3d8fe86",
+    "path": "src/Test/QuickCheck/Arbitrary.hs",
+    "startLine": 694,
+    "endLine": 696,
+    "code": "instance Arbitrary Int where\n  arbitrary = arbitrarySizedIntegral\n  shrink    = shrinkIntegral",
+    "lang": "haskell"
+  },
+  "https://github.com/nick8325/quickcheck/blob/3d8fe8686024760006ca1ca656cbdd82cd71f11e/src/Test/QuickCheck/Gen.hs#L228-L231": {
+    "kind": "github-code",
+    "owner": "nick8325",
+    "repo": "quickcheck",
+    "refLabel": "3d8fe86",
+    "path": "src/Test/QuickCheck/Gen.hs",
+    "startLine": 228,
+    "endLine": 231,
+    "code": "chooseUpTo :: Word64 -> Gen Word64\nchooseUpTo n =\n  MkGen $ \\(QCGen g) _ ->\n    fst (bitmaskWithRejection64' n g)",
+    "lang": "haskell"
+  },
+  "https://github.com/nick8325/quickcheck/blob/3d8fe8686024760006ca1ca656cbdd82cd71f11e/src/Test/QuickCheck/Gen.hs#L43": {
+    "kind": "github-code",
+    "owner": "nick8325",
+    "repo": "quickcheck",
+    "refLabel": "3d8fe86",
+    "path": "src/Test/QuickCheck/Gen.hs",
+    "startLine": 43,
+    "endLine": 43,
+    "code": "import System.Random.SplitMix(bitmaskWithRejection64', nextInteger, nextDouble, nextFloat, SMGen)",
+    "lang": "haskell"
+  },
   "https://github.com/toyboot4e/toyboot4e.github.io": {
     "title": "GitHub - toyboot4e/toyboot4e.github.io: My devlog powered by uniorg",
     "description": "My devlog powered by uniorg. Contribute to toyboot4e/toyboot4e.github.io development by creating an account on GitHub.",

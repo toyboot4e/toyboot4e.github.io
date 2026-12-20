@@ -1,0 +1,211 @@
+#+TITLE: Toy PBT
+#+DATE: <2026-12-18 Fri>
+#+FILETAGS: :haskell:
+
+* 背景
+
+Qiita [[https://qiita.com/advent-calendar/2026/haskell][Haskell Advent Calendar 2026]] 20 日目の記事です。
+
+AI 製のミニマルな PBT ライブラリを読みます。手抜きですみません……！
+
+** 近況
+
+AI 時代の皆さま、お元気にお過ごしでしょうか。僕は Emacs が爆速で起動するようになったり、ターミナルでミラーボールが回るようになりました。
+
+#+CAPTION: バイブス上げてこー！
+[[./img/2026-12-20-recent-day.webp]]
+
+今回は PBT (property-based testing) をお題にします。 PBT と言えば、競技プログラミングでありがちなバグを払拭してくれた思い出があります。
+
+- せっかく作ったモノイドがモノイド則を満たしていなかった
+- 非可換なモノイドの演算子が左右項を入れ替えていた ($a \cdot b$ のつもりで $b \cdot a$ を計算していた)
+
+この手の厄介なバグが、 [[https://hackage.haskell.org/package/quickcheck-classes][=quickcheck-classes=]] で検出できます。
+
+#+BEGIN_DETAILS アフィン変換 ($x \mapsto ax + b$) のモノイドに対するテスト
+#+BEGIN_SRC hs
+import Data.Semigroup (Sum (..))
+import MyAffine qualified as A
+import Test.QuickCheck.Classes qualified as QCC
+import Test.QuickCheck.Property qualified as QC
+import Test.Tasty
+import Test.Tasty.QuickCheck qualified as QC
+
+-- ~~~
+
+tests :: [TestTree]
+tests =
+  [ testGroup
+    "Affine"
+    [ -- QCC (`quickcheck-classes`) でそれぞれの法則をチェック
+      laws @(A.Affine (Sum Int))
+        [ QCC.semigroupLaws,
+          QCC.monoidLaws,
+          QCC.semigroupMonoidLaws
+        ],
+      -- `quickcheck-classes` をベースにした自作の法則をチェック
+      laws @(A.Affine (Sum Int), Sum Int)
+        [ segActLaw
+        ],
+      -- `0` のチェック (0 <> a = 0, a <> 0 = a の定数項)
+      QC.testProperty "zero" prop_affineZero,
+      -- `1` のチェック (1 <> a = a, a <> 1 = a)
+      QC.testProperty "ident" prop_affineIdent
+    ]
+  ]
+#+END_SRC
+#+END_DETAILS
+
+また [[https://hackage.haskell.org/package/QuickCheck][QuickCheck]] でちょちょっと書いただけの性質のテストも、まあまあイケているのではないでしょうか。
+
+#+BEGIN_DETAILS 単純な計算のテスト
+#+BEGIN_SRC hs
+-- `0` のチェック (0 <> a = 0, a <> 0 = a の定数項)
+prop_affineZero :: A.Affine (Sum Int) -> QC.Property
+prop_affineZero a =
+  QC.conjoin -- conjoin ≒ and
+    [ A.zero <> a QC.=== A.zero,
+      a <> A.zero QC.=== (\(A.Affine (!_, !b)) -> A.Affine (0, b)) a
+    ]
+
+-- `1` のチェック (1 <> a = a, a <> 1 = a)
+prop_affineIdent :: A.Affine (Sum Int) -> QC.Property
+prop_affineIdent a =
+  QC.conjoin -- conjoin ≒ and
+    [ A.ident <> a QC.=== a,
+      a <> A.ident QC.=== a
+    ]
+#+END_SRC
+#+END_DETAILS
+
+さらに最近は AI がテストを書いてくれるため、性質を把握するだけのレビューも簡単！　複雑な PBT は自明で単純な性質に分解してもらい、後は LGTM を送るだけで OK です。
+
+* =toy-pbt=
+
+もう少し PBT のイメージを掴みたかったので、 AI に簡単な PBT ライブラリを生成してもらいました。これが表題の [[https://github.com/toyboot4e/toy-pbt][=toy-pbt=]] です。以下のように使えます:
+
+#+BEGIN_SRC hs
+>>> checkWith 0 100 "reverse . reverse == id" (list (int 0 9)) (\xs -> reverse (reverse xs) == xs)
++++ reverse . reverse == id: OK, passed 100 tests.
+True
+#+END_SRC
+
+たった 135 行なので、ソースを読んでみます。
+
+** =Gen= と =Seed=
+
+=Gen= (generator) はハッシュ値を保持する =State= モナドの一種です。そうだったのか……。確かに、ランダムな入力を生成するため、ハッシュ値は必要ですね。
+
+#+BEGIN_SRC hs
+newtype Gen a = Gen {unGen :: Seed -> (a, Seed)}
+type Seed = Word64
+
+instance Functor Gen where {- ... -}
+instance Applicative Gen where {- ... -}
+instance Monad Gen where {- ... -}
+#+END_SRC
+
+シード (ハッシュの初期値) を与えて実行できます:
+
+#+BEGIN_SRC hs
+runGen :: Gen a -> Seed -> a
+runGen (Gen g) seed = fst (g seed)
+#+END_SRC
+
+** 乱数生成
+
+=chooseUpTo= は =[0, n]= の範囲で =Word64= を返す =Gen= を返します。この辺りのハッシュ値を扱うレイヤーは普段隠されているため新鮮でした:
+
+#+BEGIN_SRC hs
+-- | A number in @[0, n]@.
+chooseUpTo :: Word64 -> Gen Word64
+chooseUpTo n = Gen $ \s ->
+  let (x, s1) = splitMix s
+      v = if n == maxBound then x else x `mod` (n + 1)
+   in (v, s1)
+
+splitMix :: Seed -> (Word64, Seed)
+splitMix s =
+  let s1 = s + 0x9e3779b97f4a7c15
+      z1 = (s1 .^. (s1 .>>. 30)) * 0xbf58476d1ce4e5b9
+      z2 = (z1 .^. (z1 .>>. 27)) * 0x94d049bb133111eb
+   in (z2 .^. (z2 .>>. 31), s1)
+#+END_SRC
+
+#+BEGIN_QUOTE
+実際、 QuickCheck の =chooseInt= にも [[https://hackage.haskell.org/package/splitmix/docs/System-Random-SplitMix.html][split-mix]] による実装がありますね:
+
+[[card:https://github.com/nick8325/quickcheck/blob/3d8fe8686024760006ca1ca656cbdd82cd71f11e/src/Test/QuickCheck/Arbitrary.hs#L694-L696]]
+
+[[card:https://github.com/nick8325/quickcheck/blob/3d8fe8686024760006ca1ca656cbdd82cd71f11e/src/Test/QuickCheck/Gen.hs#L43]]
+
+[[card:https://github.com/nick8325/quickcheck/blob/3d8fe8686024760006ca1ca656cbdd82cd71f11e/src/Test/QuickCheck/Gen.hs#L228-L231]]
+#+END_QUOTE
+
+** ジェネレータ
+
+=chooseUpTo= を元に、 =Word64= 以外の型のジェネレータを作ることができます:
+
+#+BEGIN_SRC hs
+bool :: Gen Bool
+bool = (== 1) <$> chooseUpTo 1
+
+int :: (HasCallStack) => Int -> Int -> Gen Int
+int lo hi = {- ... -}
+
+-- one of the elements
+element :: (HasCallStack) => [a] -> Gen a
+element xs = {- ... -}
+#+END_SRC
+
+またジェネレータを元にジェネレータを作ることもできます:
+
+#+BEGIN_SRC hs
+list :: Gen a -> Gen [a]
+list g = {- ... -}
+#+END_SRC
+
+=element= と =list= があれば、文字列も作れそうですね。
+
+** テスト実行
+
+テストケースは、 =Gen a= と、生成結果に対する判定 (=a -> Bool=) とします。このテストを n 回実行する関数を作ります:
+
+#+BEGIN_SRC hs
+-- | n 回テストを実行する
+checkWith :: (Show a) => Seed -> Int -> String -> Gen a -> (a -> Bool) -> IO Bool
+checkWith seed n name g p =
+  -- テスト結果を表示
+  case failures of
+    [] -> do
+      -- すべて成功
+      putStrLn $ concat ["+++ ", name, ": OK, passed ", show n, " tests."]
+      pure True
+    (i, a) : _ -> do
+      -- 失敗したケースを表示
+      putStrLn $ concat ["--- ", name, ": Falsified after ", show i, " tests (seed ", show seed, "):"]
+      putStrLn $ "    " ++ show a
+      pure False
+  where
+    -- n 回のテストケースに対してシード (ハッシュの初期値) を生成する
+    seeds = unfoldr (Just . splitMix) seed
+    -- テスト実行し、失敗ケースを返す
+    failures =
+      [ (i, a)
+      | (i, s) <- zip [1 :: Int ..] (take n seeds),
+        -- 与えられた `Gen a` から `a` を生成
+        let a = runGen g s,
+        -- 結果をチェック
+        not (p a)
+      ]
+#+END_SRC
+
+ハッシュ値の =State= モナドを元に値をランダムに生成して、すべての出力が条件を満たすかチェックする。ランダムテストそのものですね。
+
+* まとめ
+
+AI でミニマルな PBT ライブラリを生成して読んでみました。 =Gen= がハッシュ値の =State= モナドだと分かりました。確かに乱数は必要ですよね……。
+
+Shrink しなかったり、モナドが扱えなかったり、まだまだ肝心な内容は残っていますが、この記事ではここまでとします。
+
+残りの Qiita [[https://qiita.com/advent-calendar/2026/haskell][Haskell Advent Calendar 2026]] も楽しみにしております！
