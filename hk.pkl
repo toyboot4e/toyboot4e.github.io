@@ -30,7 +30,7 @@ hooks {
     }
     ["pre-commit"] {
         fix = false
-        stash = "git"
+        stash = "none"
         steps = checks
     }
     ["check"] {
