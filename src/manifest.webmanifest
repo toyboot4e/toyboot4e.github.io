@@ -3,6 +3,6 @@
   "short_name": "Toybeam",
   "start_url": "/",
   "display": "browser",
-  "background_color": "#1b2438",
+  "background_color": "#fff",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }
