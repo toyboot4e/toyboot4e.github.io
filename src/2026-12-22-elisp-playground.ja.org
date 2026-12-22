@@ -1,0 +1,59 @@
+#+TITLE: Wasmacs で ELisp パッケージを展示してみよう
+#+DATE: <2026-12-20 Sun>
+#+FILETAGS: :haskell:
+
+* 背景
+
+Qiita [[https://qiita.com/advent-calendar/2026/emacs][Emacs Advent Calendar 2026]] 22 日目の記事です。
+
+タイトルの通り、 [[https://github.com/modeverv/wasmacs][wasmacs]] で AI 製 ELisp パッケージを展示してみました。ブラウザで Emasc が動くので、 Vimium (ブラウザ拡張) を off にしてご利用ください。
+
+[[card:https://toyboot4e-el.pages.dev/]]
+
+それぞれのパッケージの =Try it= ボタンを押すと、デモ画面が起動します。お手元で動かしてみてください。
+
+* 展示パッケージ
+
+サイト移動が面倒くさい人向けに、展示パッケージの一覧を表示します (現時点) 。
+
+Evil の複数行挿入をマルチカーソル風にするパッケージ
+
+#+CAPTION: [[https://www.github.com/toyboot4e/evil-block-ghost.el][evil-block-ghost.el]]
+#+ATTR_HTML: :width 251px
+[[./img/2026-12-22-evil-block-ghost.webp]]
+
+Forge で GitHub のメッセージを上書きする際に、 upstream 側の変更があれば警告するパッケージ
+
+#+CAPTION: [[https://www.github.com/toyboot4e/forge-guard.el][forge-guard.el]]
+#+ATTR_HTML: :width 800px
+[[./img/2026-12-22-forge-guard.webp]]
+
+コミットフックを表示するパッケージ
+
+#+CAPTION: [[https://www.github.com/toyboot4e/magit-hook-output.el][evil-block-ghost.el]]
+#+ATTR_HTML: :width 785px
+[[./img/2026-12-22-magit-hook-output.webp]]
+
+=markdown-mode= のための [[https://github.com/awth13/org-appear][org-appear]] 的なパッケージ
+
+#+BEGIN_QUOTE
+[[https://github.com/Thysrael/markdown-ts-appear][=markdown-ts-appear=]] は =markdown-mode=, ひいては Forge に適用されません
+#+END_QUOTE
+
+#+CAPTION: [[https://www.github.com/toyboot4e/markdown-appear.el][markdown-appear.el]]
+#+ATTR_HTML: :width 462px
+[[./img/2026-12-22-markdown-appear.mov]]
+
+Mermaid の画像をインライン表示するパッケージ
+
+#+CAPTION: [[https://www.github.com/toyboot4e/mermaid-inline.el][mermaid-inline.el]]
+#+ATTR_HTML: :width 644px
+[[./img/2026-12-22-mermaid-inline.mov]]
+
+* まとめ
+
+[[https://github.com/modeverv/wasmacs][wasmacs]] で ELisp パッケージの playground を作ってみました。 AI ポン出しでこのレベルの生成物が出ることに心がついて行きません。 [[https://github.com/pithings/unkernel][unkernel]] が存在するくらいなので、 Emacs も WASM で動くようです。
+
+サイトのスタイルは明らかに何かがダサい (アラインメント、角の丸さ、影の大きさ、等々) のですが、デザインの直し方が分からないためこのままになっています。デザインを勉強した方がいいですね。
+
+年末も良い設定をお楽しみください！

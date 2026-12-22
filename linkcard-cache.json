@@ -50,6 +50,13 @@
     "code": "(defun my-org-html-publish-to-html (plist filename pub-dir)\n  \"Publish an org file to HTML, using the FILENAME as the output directory.\nSkips `#+DRAFT:'-flagged files unless this is a `--draft' build.\"",
     "lang": "emacs-lisp"
   },
+  "https://toyboot4e-el.pages.dev/": {
+    "title": "toyboot4e.el",
+    "description": "Online playground for my ELisp packages, powered by wasmacs",
+    "image": "https://toyboot4e-el.pages.dev/og.png",
+    "siteName": "toyboot4e-el.pages.dev",
+    "favicon": "https://toyboot4e-el.pages.dev/icon-192.png"
+  },
   "https://toyboot4e.github.io": {
     "title": "Toybeam",
     "description": "Devlog of toyboot4e",
