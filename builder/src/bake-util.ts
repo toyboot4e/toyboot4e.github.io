@@ -9,6 +9,10 @@ import { arrayOf, isNumber, isString, literal, objectOf, optional } from "./guar
 
 export const SENTINEL = "<!--pp-->";
 
+const CARD_RE = /\[\[card:([^\]]+)\]\]/gu;
+export const cardUrls = (org: string): Set<string> =>
+  new Set(Array.from(org.matchAll(CARD_RE), ([, url = ""]) => url.trim()));
+
 // A `linkcard-cache.json` entry: an OGP `card` (default, `kind` absent for
 // back-compat) or a `github-code` embed (the literal source lines of a GitHub blob permalink).
 export type Card = {

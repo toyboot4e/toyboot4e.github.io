@@ -49,7 +49,8 @@ This is a static site generator for a Japanese technical devlog. Content is auth
 - `just linkcards` - Fetch OGP metadata for `[[card:URL]]` links into
   `linkcard-cache.json` (committed). `--force` refreshes all (use to pick up
   changed remote metadata); pass URLs to fetch only those. `just build` already
-  runs this best-effort, so you rarely call it directly — but `--force` and the
+  runs this best-effort (`just watch` too, at startup and when a save adds or
+  removes a card URL), so you rarely call it directly — but `--force` and the
   initial fetch when offline-building still need it. The hermetic nix/CI build
   only *reads* the cache (no network), so the cache must be committed.
 - `just mermaid` - Render `#+BEGIN_SRC mermaid` blocks to an SVG (default theme) in

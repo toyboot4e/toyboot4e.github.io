@@ -11,6 +11,8 @@
 //                                index + tag pages only if its metadata
 //                                (title/date/tags/thumbnail) changed.
 //   - deleted / `#+DRAFT` org -> remove its page + reindex.
+//   - `[[card:URL]]` added or removed -> fetch / prune linkcard-cache.json in the
+//                                background, then re-render the page.
 //   - `style/*.css|*.ts`      -> rebuild the minified assets, copy them to out/.
 //   - other static (img, ...) -> copy the one file.
 //
@@ -29,6 +31,8 @@ import { watch, readdirSync, readFileSync, existsSync, unlinkSync, type FSWatche
 import { mkdir, writeFile, readFile, rm, cp, readdir } from "node:fs/promises";
 import { join, dirname, relative, sep } from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
+import { loadCards } from "./bake.ts";
+import { cardUrls } from "./bake-util.ts";
 import { renderAndBake } from "./render-bake.ts";
 import { VIDEO_RE, type Meta } from "./render.tsx";
 import {
@@ -140,7 +144,7 @@ async function onOrgFile(relOrg: string): Promise<void> {
 // hreflang links and (Japanese) `/en/` stand-in, so re-render the counterpart
 // too, AFTER the changed file: an unpublished translation's rm of `x.html`
 // must come before the Japanese re-render writes the stand-in there.
-async function onOrg(relOrg: string): Promise<void> {
+async function renderPair(relOrg: string): Promise<void> {
   await onOrgFile(relOrg);
   const other = counterpartOf(relOrg);
   if (existsSync(join(SRC, other))) {
@@ -148,27 +152,82 @@ async function onOrg(relOrg: string): Promise<void> {
   }
 }
 
-// --- one static-file change --------------------------------------------------
-// The only child PROCESS the daemon spawns (the asset rebuild).
-// Tracked so shutdown() can reap it if we're killed mid-rebuild.
-let assetChild: ChildProcess | null = null;
-async function runAssets(): Promise<void> {
-  const child = spawn("bun", [join(HERE, "assets.ts")], {
+// --- child processes ---------------------------------------------------------
+// Child processes the daemon spawns, tracked so shutdown() can reap them if
+// we're killed mid-run.
+const children = new Set<ChildProcess>();
+async function runScript(script: string, env: Record<string, string> = {}): Promise<void> {
+  const child = spawn("bun", [join(HERE, script)], {
     cwd: join(HERE, ".."),
-    env: { ...process.env, ASSETS_CLI: "1" }, // trigger the standalone run
+    env: { ...process.env, ...env },
     stdio: ["ignore", "ignore", "inherit"],
   });
-  assetChild = child;
+  children.add(child);
   try {
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve, reject) => {
+      child.on("error", reject);
       child.on("exit", () => {
         resolve();
       });
     });
   } finally {
-    assetChild = null;
+    children.delete(child);
   }
 }
+const runAssets = async (): Promise<void> => runScript("assets.ts", { ASSETS_CLI: "1" }); // trigger the standalone run
+
+// --- link cards --------------------------------------------------------------
+// The card URLs each .org had when last seen: only a change in them runs the
+// fetcher, so a URL that failed to fetch isn't retried on every save.
+const cardsOf = new Map<string, Set<string>>();
+async function readCardUrls(relOrg: string): Promise<Set<string>> {
+  try {
+    return cardUrls(await readFile(join(SRC, relOrg), "utf8"));
+  } catch {
+    return new Set(); // deleted
+  }
+}
+async function seedCards(): Promise<void> {
+  const entries = await readdir(SRC, { recursive: true });
+  await Promise.all(
+    entries.filter((e) => e.endsWith(".org")).map(async (rel) => cardsOf.set(rel, await readCardUrls(rel))),
+  );
+}
+
+// One fetcher at a time: each run rewrites the whole cache file.
+let cardSync = Promise.resolve();
+async function syncCards(relOrg: string, rerender: boolean): Promise<void> {
+  const t = performance.now();
+  await runScript("fetch-linkcards.ts");
+  await loadCards();
+  log(`link cards synced (${since(t)})`);
+  if (rerender) {
+    await renderPair(relOrg);
+  }
+}
+
+async function onOrg(relOrg: string): Promise<void> {
+  await renderPair(relOrg);
+  const prev = cardsOf.get(relOrg) ?? new Set<string>();
+  const urls = await readCardUrls(relOrg);
+  cardsOf.set(relOrg, urls);
+  const added = [...urls].some((url) => !prev.has(url));
+  if (!added && urls.size === prev.size) {
+    return;
+  }
+  const before = cardSync;
+  cardSync = (async (): Promise<void> => {
+    await before;
+    try {
+      await syncCards(relOrg, added);
+    } catch (error) {
+      console.error(`  ! link cards: ${errorText(error, true)}`);
+    }
+  })();
+  await cardSync;
+}
+
+// --- one static-file change --------------------------------------------------
 async function copyStyleAssets(): Promise<void> {
   const dir = join(SRC, "style");
   const entries = await readdir(dir);
@@ -274,6 +333,9 @@ await writeFile(PID_FILE, String(process.pid));
 // --- startup: one full build, seed the cache, then watch ---------------------
 console.log("warm watch: building once (render+bake stays resident)…");
 const t0 = performance.now();
+await seedCards();
+await runScript("fetch-linkcards.ts");
+await loadCards();
 const { outs } = await fullBuild();
 for (const o of outs) {
   for (const r of o.results) {
@@ -340,9 +402,9 @@ function shutdown(sig: string, code = 0): void {
       /* already closed */
     }
   }
-  if (assetChild) {
+  for (const child of children) {
     try {
-      assetChild.kill();
+      child.kill();
     } catch {
       /* already exited */
     }

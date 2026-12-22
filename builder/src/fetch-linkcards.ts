@@ -14,14 +14,13 @@
 import { parseHTML } from "linkedom";
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { isCard, type Card } from "./bake-util.ts";
+import { cardUrls, isCard, type Card } from "./bake-util.ts";
 import { errorText, parseJson, recordOf } from "./guard.ts";
 
 // Repo-root-relative (builder/src/ -> ../..), so paths resolve regardless of cwd.
 const ROOT = join(import.meta.dirname, "..", "..");
 const CACHE_FILE = join(ROOT, "linkcard-cache.json");
 const SRC_DIR = join(ROOT, "src");
-const CARD_RE = /\[\[card:([^\]]+)\]\]/gu;
 const UA = "Mozilla/5.0 (compatible; toyboot4e-devlog-linkcard/1.0; +https://toyboot4e.github.io/)";
 
 // File extension -> Prism language. Only languages already loaded in
@@ -94,8 +93,8 @@ async function collectUrls(): Promise<string[]> {
   const texts = await Promise.all(files.map(async (file) => readFile(file, "utf8")));
   const urls = new Set<string>();
   for (const text of texts) {
-    for (const [, url = ""] of text.matchAll(CARD_RE)) {
-      urls.add(url.trim());
+    for (const url of cardUrls(text)) {
+      urls.add(url);
     }
   }
   return [...urls];

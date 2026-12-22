@@ -236,12 +236,15 @@ function renderMath(document: Document): void {
 // degrades to a plain link and, under --strict (CI/nix), fails the build -- so
 // the offline build always has the metadata it needs in source.
 let cards = new Map<string, Card>();
-try {
-  const text = await readFile(CARD_CACHE, "utf8");
-  cards = new Map(Object.entries(parseJson(text, recordOf(isCard), "linkcard-cache.json")));
-} catch {
-  /* no cache yet -- every card will degrade (and fail strict) */
+export async function loadCards(): Promise<void> {
+  try {
+    const text = await readFile(CARD_CACHE, "utf8");
+    cards = new Map(Object.entries(parseJson(text, recordOf(isCard), "linkcard-cache.json")));
+  } catch {
+    /* no cache yet -- every card will degrade (and fail strict) */
+  }
 }
+await loadCards();
 
 function addClass(el: Element, cls: string): void {
   const cur = (el.getAttribute("class") ?? "").split(/\s+/u).filter(Boolean);
