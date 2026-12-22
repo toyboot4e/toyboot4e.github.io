@@ -30,6 +30,7 @@ const MIME: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
+  ".webmanifest": "application/manifest+json",
   ".gif": "image/gif",
   ".mp4": "video/mp4",
   ".mov": "video/quicktime",

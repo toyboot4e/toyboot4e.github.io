@@ -1130,9 +1130,6 @@ export const isMeta = objectOf<Meta>({
   description: isString,
 });
 
-const FAVICON =
-  "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔦</text></svg>";
-
 // Sends a Japanese browser from the root index to `/ja/`: an explicit switch
 // (stored by rememberLang) wins over the browser language, deep links and the
 // explicit `/en/` alias are never redirected, and crawlers stay on the root.
@@ -1171,7 +1168,10 @@ function headHtml(m: {
           Toybeam" -- the first thing a screen reader announces on page load. */}
       <title>{m.title === "Toybeam" ? "Toybeam" : `${m.title} - Toybeam`}</title>
       <meta name="description" content={m.description} />
-      <link rel="icon" href={FAVICON} />
+      <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+      {/* iOS ignores SVG touch icons */}
+      <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+      <link rel="manifest" href="/manifest.webmanifest" />
       <link rel="stylesheet" href="/style/simple.min.css" />
       <link rel="stylesheet" href="/style/style.min.css" />
       <link rel="stylesheet" href="/style/components.min.css" />
