@@ -1,6 +1,6 @@
 #+TITLE: Wasmacs で ELisp パッケージを展示してみよう
-#+DATE: <2026-12-20 Sun>
-#+FILETAGS: :haskell:
+#+DATE: <2026-12-22 Tue>
+#+FILETAGS: :emacs:
 
 * 背景
 

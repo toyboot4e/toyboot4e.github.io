@@ -52,6 +52,24 @@
   },
   "https://toyboot4e-el.pages.dev/": {
     "title": "toyboot4e.el",
+    "description": "Try toyboot4e's Emacs packages in your browser, on GNU Emacs compiled to WebAssembly.",
+    "siteName": "toyboot4e-el.pages.dev",
+    "favicon": "https://toyboot4e-el.pages.dev/favicon.ico"
+  },
+  "https://toyboot4e-el.pages.dev/": {
+    "title": "toyboot4e.el",
+    "description": "Try toyboot4e's Emacs packages in your browser, on GNU Emacs compiled to WebAssembly.",
+    "siteName": "toyboot4e-el.pages.dev",
+    "favicon": "https://toyboot4e-el.pages.dev/favicon.ico"
+  },
+  "https://toyboot4e-el.pages.dev/": {
+    "title": "toyboot4e.el",
+    "description": "Try toyboot4e's Emacs packages in your browser, on GNU Emacs compiled to WebAssembly.",
+    "siteName": "toyboot4e-el.pages.dev",
+    "favicon": "https://toyboot4e-el.pages.dev/favicon.ico"
+  },
+  "https://toyboot4e-el.pages.dev/": {
+    "title": "toyboot4e.el",
     "description": "Online playground for my ELisp packages, powered by wasmacs",
     "image": "https://toyboot4e-el.pages.dev/og.png",
     "siteName": "toyboot4e-el.pages.dev",
