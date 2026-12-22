@@ -12,7 +12,7 @@ Qiita [[https://qiita.com/advent-calendar/2026/emacs][Emacs Advent Calendar 2026
 
 [[card:https://toyboot4e-el.pages.dev/]]
 
-それぞれのパッケージの =Try it= ボタンを押すと、デモ画面が起動します。お手元で動かしてみてください。
+それぞれのパッケージの =Try it= ボタンを押すと、デモ画面が起動します。
 
 * 展示パッケージ
 
