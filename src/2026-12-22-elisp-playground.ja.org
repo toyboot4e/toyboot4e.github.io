@@ -1,6 +1,8 @@
 #+TITLE: Wasmacs で ELisp パッケージを展示してみよう
 #+DATE: <2026-12-22 Tue>
 #+FILETAGS: :emacs:
+#+THUMBNAIL: ./img/2026-12-22-toyboot4e-el.webp
+#+THUMBNAIL_FIT: width
 
 * 背景
 
