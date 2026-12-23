@@ -1,12 +1,12 @@
 #+TITLE: Wasmacs で ELisp パッケージを展示してみよう
-#+DATE: <2026-12-22 Tue>
+#+DATE: <2026-12-23 Wed>
 #+FILETAGS: :emacs:
 #+THUMBNAIL: ./img/2026-12-22-toyboot4e-el.webp
 #+THUMBNAIL_FIT: width
 
 * 背景
 
-Qiita [[https://qiita.com/advent-calendar/2026/emacs][Emacs Advent Calendar 2026]] 22 日目の記事です。
+Qiita [[https://qiita.com/advent-calendar/2026/emacs][Emacs Advent Calendar 2026]] 23 日目の記事です。
 
 タイトルの通り、 [[https://github.com/modeverv/wasmacs][wasmacs]] で AI 製 ELisp パッケージを展示してみました。ブラウザで Emasc が動くので、 Vimium (ブラウザ拡張) を off にしてご利用ください。
 
