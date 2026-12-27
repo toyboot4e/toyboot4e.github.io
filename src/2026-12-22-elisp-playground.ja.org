@@ -10,7 +10,7 @@ Qiita [[https://qiita.com/advent-calendar/2026/emacs][Emacs Advent Calendar 2026
 
 タイトルの通り、 [[https://github.com/modeverv/wasmacs][wasmacs]] で AI 製 ELisp パッケージを展示してみました。ブラウザで Emasc が動くので、 Vimium (ブラウザ拡張) を off にしてご利用ください。
 
-[[card:https://toyboot4e-el.pages.dev/]]
+[[card:https://toyboot4e-el.toyboot4e.workers.dev/]]
 
 それぞれのパッケージの =Try it= ボタンを押すと、デモ画面が起動します。
 
